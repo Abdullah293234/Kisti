@@ -1,35 +1,31 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from './supabase';
+import React, { createContext, useContext, useState } from 'react';
 import type { Profile } from './types';
 
-type AuthState = { session: Session | null; profile: Profile | null; loading: boolean; refreshProfile: () => Promise<void> };
-const Ctx = createContext<AuthState>({ session: null, profile: null, loading: true, refreshProfile: async () => {} });
-
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const refreshProfile = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setProfile(null); return; }
-    const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    setProfile(data as Profile | null);
-  };
-  useEffect(() => {
-    if (!isSupabaseConfigured) { setLoading(false); return; }
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      if (data.session) await refreshProfile();
-      setLoading(false);
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      if (!next) setProfile(null);
-      else setTimeout(() => { void refreshProfile(); }, 0);
-    });
-    return () => listener.subscription.unsubscribe();
-  }, []);
-  return <Ctx.Provider value={{ session, profile, loading, refreshProfile }}>{children}</Ctx.Provider>;
+type DemoSession = { user: { id: string; email: string } };
+type AuthState = {
+  session: DemoSession | null;
+  profile: Profile | null;
+  loading: boolean;
+  refreshProfile: () => Promise<void>;
+  signIn: (role?: Profile['role']) => void;
+  signOut: () => void;
+};
+const Ctx = createContext<AuthState>({
+  session: null, profile: null, loading: false,
+  refreshProfile: async()=>{}, signIn:()=>{}, signOut:()=>{}
+});
+const demoProfiles: Record<Profile['role'], Profile> = {
+  borrower: {id:'demo-user',full_name:'Demo Borrower',phone:'01700000000',role:'borrower',branch_id:'branch-01'},
+  field_manager: {id:'demo-field',full_name:'Demo Field Manager',phone:'01700000001',role:'field_manager',branch_id:'branch-01'},
+  branch_manager: {id:'demo-branch',full_name:'Demo Branch Manager',phone:'01700000002',role:'branch_manager',branch_id:'branch-01'}
+};
+export function AuthProvider({children}:{children:React.ReactNode}) {
+  const [role,setRole]=useState<Profile['role']>('borrower');
+  const [signedIn,setSignedIn]=useState(false);
+  const signIn=(nextRole:Profile['role']='borrower')=>{setRole(nextRole);setSignedIn(true);};
+  const signOut=()=>setSignedIn(false);
+  const profile=signedIn?demoProfiles[role]:null;
+  const session=signedIn?{user:{id:profile!.id,email:role+'@demo.kistisathi.test'}}:null;
+  return <Ctx.Provider value={{session,profile,loading:false,refreshProfile:async()=>{},signIn,signOut}}>{children}</Ctx.Provider>;
 }
-export const useAuth = () => useContext(Ctx);
+export const useAuth=()=>useContext(Ctx);
