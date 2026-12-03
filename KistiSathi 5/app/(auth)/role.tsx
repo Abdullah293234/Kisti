@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen } from '@/components/UI';
+import { Screen, Logo } from '@/components/UI';
 import { theme } from '@/lib/theme';
 import type { AppRole } from '@/lib/types';
 
@@ -17,10 +17,7 @@ export default function RoleSelection() {
     <Screen>
       <View style={{ flex: 1, padding: 20 }}>
       <View style={styles.hero}>
-        <View style={styles.logo}>
-          <Text style={styles.logoGlyph}>ক</Text>
-        </View>
-        <Text style={styles.brand}>KistiSathi</Text>
+        <Logo width={170} />
         <Text style={styles.sub}>Who are you signing in as?</Text>
       </View>
       <View style={{ gap: 12, marginTop: 8 }}>
@@ -47,11 +44,8 @@ export default function RoleSelection() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingTop: 48, paddingBottom: 20, gap: 10 },
-  logo: { width: 76, height: 76, borderRadius: 22, backgroundColor: theme.colors.green, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: theme.colors.mintDeep },
-  logoGlyph: { color: '#fff', fontSize: 38, fontWeight: '900' },
-  brand: { fontSize: 30, fontWeight: '800', color: theme.colors.forest },
-  sub: { color: theme.colors.muted, fontSize: 15 },
+  hero: { alignItems: 'center', paddingTop: 48, paddingBottom: 20, gap: 12 },
+  sub: { color: theme.colors.muted, fontSize: 15, fontWeight: '600' },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 14,
     backgroundColor: 'white', borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border,

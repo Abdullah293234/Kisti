@@ -3,7 +3,7 @@ import { View, Text, Animated, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/lib/auth';
 import { theme } from '@/lib/theme';
-import { Ionicons } from '@expo/vector-icons';
+import { Logo } from '@/components/UI';
 
 export default function Splash() {
   const { session } = useAuth();
@@ -22,10 +22,9 @@ export default function Splash() {
   return (
     <View style={styles.root}>
       <Animated.View style={[styles.logoWrap, { opacity: fade, transform: [{ scale }] }]}>
-        <View style={styles.logo}>
-          <Text style={styles.logoGlyph}>ক</Text>
+        <View style={styles.logoCard}>
+          <Logo width={150} />
         </View>
-        <Text style={styles.brand}>KistiSathi</Text>
         <Text style={styles.tagline}>কিস্তি সহায়তা · Instalment Companion</Text>
       </Animated.View>
       <View style={styles.bottom}>
@@ -42,16 +41,14 @@ export default function Splash() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.forest, alignItems: 'center', justifyContent: 'center' },
-  logoWrap: { alignItems: 'center', gap: 14 },
-  logo: {
-    width: 104, height: 104, borderRadius: 30,
-    backgroundColor: theme.colors.green,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: 'rgba(255,255,255,0.25)',
+  logoWrap: { alignItems: 'center', gap: 18 },
+  logoCard: {
+    backgroundColor: '#fff',
+    borderRadius: 28,
+    paddingHorizontal: 28,
+    paddingVertical: 26,
     ...theme.shadow
   },
-  logoGlyph: { color: '#fff', fontSize: 52, fontWeight: '900' },
-  brand: { color: '#fff', fontSize: 34, fontWeight: '800', letterSpacing: 0.5 },
   tagline: { color: theme.colors.mint, fontSize: 14, fontWeight: '600' },
   bottom: { position: 'absolute', bottom: 56, alignItems: 'center', gap: 12 },
   dots: { flexDirection: 'row', gap: 8 },

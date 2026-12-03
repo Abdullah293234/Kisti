@@ -3,7 +3,7 @@ import { View, Text, Pressable, KeyboardAvoidingView, Platform, StyleSheet } fro
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
-import { Screen, Card, Field, Button } from '@/components/UI';
+import { Screen, Card, Field, Button, Logo } from '@/components/UI';
 import { useToast } from '@/components/Toast';
 import { theme } from '@/lib/theme';
 import type { AppRole } from '@/lib/types';
@@ -41,6 +41,7 @@ export default function Login() {
             <Ionicons name="chevron-back" size={22} color={theme.colors.forest} />
           </Pressable>
           <View style={styles.hero}>
+            <Logo width={130} />
             <View style={[styles.iconWrap, { backgroundColor: m.tint + '14' }]}>
               <Ionicons name={m.icon} size={34} color={m.tint} />
             </View>
@@ -70,7 +71,7 @@ export default function Login() {
 
 const styles = StyleSheet.create({
   back: { position: 'absolute', top: 10, left: 0, zIndex: 2, padding: 6 },
-  hero: { alignItems: 'center', gap: 8, marginBottom: 22 },
+  hero: { alignItems: 'center', gap: 10, marginBottom: 22 },
   iconWrap: { width: 72, height: 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   tagline: { fontSize: 24, fontWeight: '800', color: theme.colors.forest },
   hint: { color: theme.colors.muted, fontSize: 13, textAlign: 'center', paddingHorizontal: 30 },

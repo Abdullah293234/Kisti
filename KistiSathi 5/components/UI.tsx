@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TextInput, ActivityIndicator, ViewStyle, ScrollView, Pressable } from 'react-native';
+import { View, Text, TextInput, ActivityIndicator, ViewStyle, ScrollView, Pressable, Image, ImageStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { theme, statusTone, initials } from '@/lib/theme';
@@ -210,6 +210,10 @@ export function ProgressBar({ value, max, color = theme.colors.green, height = 8
 
 export function Divider() {
   return <View style={{ height: 1, backgroundColor: theme.colors.hairline }} />;
+}
+
+export function Logo({ width = 180, style }: { width?: number; style?: ImageStyle }) {
+  return <Image source={require('../assets/images/logo.png')} resizeMode="contain" style={[{ width, height: width * (941 / 1672) }, style]} />;
 }
 
 export function Loading() { return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.background }}><ActivityIndicator color={theme.colors.green} size="large" /></View>; }

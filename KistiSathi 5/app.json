@@ -3,6 +3,7 @@
     "name": "KistiSathi",
     "slug": "kistisathi",
     "scheme": "kistisathi",
+    "icon": "./assets/images/logo.png",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
