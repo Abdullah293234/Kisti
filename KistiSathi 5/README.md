@@ -1,0 +1,80 @@
+# KistiSathi
+
+Cross-platform Expo + React Native Web starter built from the supplied KistiSathi SVG design. The original vector design is preserved at `assets/design/kistisathi-original.svg`.
+
+## Current implementation
+
+- Expo Router app configured for web and Android.
+- Supabase email/password authentication with persistent sessions.
+- Role-aware navigation for Branch Manager, Field Manager and Borrower.
+- Live dashboard metrics, borrower directory, loan details, payment/passbook list, hardship-case submission/list/detail, case timeline, complaints, notifications, profile/sign-out, help and audio file selection.
+- PostgreSQL migration for the requested domain tables, indexes, initial RLS policies and private document bucket.
+- Vercel web-export configuration and EAS APK/AAB profiles.
+
+## Important status / boundaries
+
+The supplied archive contained only `ks5.svg` (a vector design), not an existing application repository or source code. This repository is therefore a new implementation scaffold informed by the design's green/cream visual palette, not a migration of pre-existing app code. The SVG is kept intact for detailed screen-by-screen implementation.
+
+This is **not yet a verified production deployment**. No Supabase project credentials, payment provider credentials, speech provider credentials, GitHub/Vercel access, EAS account, Android signing setup, or production test accounts were supplied. The application intentionally does not fabricate payments or AI transcripts. Payment settlement, secure audio transcription, document upload workflow, case decision UI, and complete visual parity require provider credentials and additional implementation/integration validation.
+
+## Setup
+
+1. Install Node.js 20 LTS and npm.
+2. Copy `.env.example` to `.env`.
+3. Set:
+   - `EXPO_PUBLIC_SUPABASE_URL`
+   - `EXPO_PUBLIC_SUPABASE_ANON_KEY` (Supabase publishable/anon key only)
+4. Install dependencies: `npm install`.
+5. Apply the migration:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref YOUR_PROJECT_REF
+   npx supabase db push
+   ```
+   Or run `supabase/migrations/0001_initial_schema.sql` in the Supabase SQL editor.
+6. Create users in Supabase Auth. Provision their `profiles` rows with the correct role and branch using a trusted admin process. Never let a client self-promote to Branch Manager.
+7. Start: `npx expo start` (web: `npx expo start --web`).
+
+## Database notes
+
+- RLS is enabled on all application tables.
+- `profiles` role and branch assignment must be performed by an administrator/trusted server process; no client-side profile update policy is granted.
+- Review and harden the supplied policies against your organization's exact field/branch assignment rules before production.
+- Storage object names must use `<case-uuid>/<filename>`; read/upload policies validate case visibility. Review them against the final assignment model before production.
+- The current case creation screen expects `profile.id` to match the borrower profile ID for borrower-created cases; a borrower-to-borrowers mapping may be needed depending on how you provision data.
+- The migration provides foundational data structures; it is not a substitute for a security review, data-protection assessment, or finance reconciliation.
+
+## Vercel
+
+1. Push this folder to a private GitHub repository.
+2. Import it into Vercel.
+3. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in Vercel project environment variables.
+4. Build command: `npm run build:web`; output directory: `dist`.
+5. Deploy and verify login, refresh/deep links, RLS and responsive layouts.
+
+## Android (EAS)
+
+- Preview APK: `eas build --platform android --profile preview`
+- Production AAB: `eas build --platform android --profile production`
+
+Update `expo.android.package` before public release if a different reverse-domain package identifier is required. Configure an EAS account and signing credentials first.
+
+## Environment variables
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | Web + app | Supabase project URL |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Web + app | Public client key; RLS must protect data |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server only | Privileged backend operations; never expose to clients |
+| `PAYMENT_PROVIDER_SECRET` | Server only | Payment provider integration |
+| `SPEECH_PROVIDER_API_KEY` | Server only | Bangla speech transcription |
+
+## Known gaps to close before production
+
+- Review role assignment, branch/field-manager scoping and every RLS policy with real organization rules.
+- Complete case review/verification/decision screens and audit-safe server-side state transitions.
+- Implement document upload with private signed URLs and strict object-level authorization.
+- Implement payment provider webhooks and reconciliation; never mark payments paid from a client request.
+- Implement speech provider upload/transcription via an authenticated server or Supabase Edge Function, with consent, retention and review controls.
+- Add receipt PDF generation, support-request form, policy content, profile editing, offline queue/sync, robust error telemetry, automated tests and accessibility checks.
+- Add native splash artwork/app icon and validate on physical Android devices.

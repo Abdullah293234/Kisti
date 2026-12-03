@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "KistiSathi",
+    "slug": "kistisathi",
+    "scheme": "kistisathi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#F5F8F5"
+    },
+    "ios": { "supportsTablet": true },
+    "android": {
+      "package": "com.kistisathi.app",
+      "versionCode": 1,
+      "adaptiveIcon": { "backgroundColor": "#123D2D" },
+      "permissions": ["RECORD_AUDIO"]
+    },
+    "web": { "bundler": "metro", "name": "KistiSathi" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-document-picker", { "iCloudContainerEnvironment": "Production" }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}
