@@ -10,3 +10,6 @@ dist/
 .expo/
 web-build/
 *.log
+
+# package lockfile kept local only
+KistiSathi 5/package-lock.json
