@@ -4,8 +4,18 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme, statusTone, formatMoney } from '@/lib/theme';
-import { ScrollScreen, Heading, Card, Stat, Button, EmptyState } from '@/components/UI';
+import { monthlySeries } from '@/lib/data';
+import { ScrollScreen, Heading, Card, Stat, Button, EmptyState, FadeIn, CountUp } from '@/components/UI';
+import { AreaChart, BarChart, DonutChart, DonutLegend } from '@/components/charts';
 import { useToast } from '@/components/Toast';
+
+const STATUS_META: Record<string, { label: string; color: string }> = {
+  submitted: { label: 'Submitted', color: theme.colors.info },
+  under_review: { label: 'Under review', color: theme.colors.orange },
+  info_requested: { label: 'Info requested', color: theme.colors.yellow },
+  approved: { label: 'Approved', color: theme.colors.green },
+  rejected: { label: 'Rejected', color: theme.colors.danger }
+};
 
 export default function Reports() {
   const { toast } = useToast();
@@ -29,9 +39,10 @@ export default function Reports() {
   const approved = cases.filter(c => c.status === 'approved').length;
   const open = cases.filter(c => ['submitted', 'under_review', 'info_requested'].includes(c.status)).length;
   const collected = payments.reduce((s, p) => s + Number(p.amount), 0);
-  const groups = ['submitted', 'under_review', 'info_requested', 'approved', 'rejected'].map(s => ({
-    status: s, count: cases.filter(c => c.status === s).length, tone: statusTone(s)
-  }));
+  const caseTrend = monthlySeries(cases, 'created_at', undefined, 6);
+  const payTrend = monthlySeries(payments, 'paid_at', 'amount', 6);
+  const donutSegs = Object.entries(STATUS_META).map(([k, m]) => ({ ...m, value: cases.filter(c => c.status === k).length })).filter(s => s.value > 0);
+  const barData = Object.entries(STATUS_META).map(([k, m]) => ({ label: m.label.split(' ')[0], value: cases.filter(c => c.status === k).length, color: m.color }));
 
   return (
     <ScrollScreen>
@@ -44,21 +55,44 @@ export default function Reports() {
         <View style={{ width: '48%' }}><Stat label="Collected" value={formatMoney(collected)} tone="green" icon="cash-outline" /></View>
       </View>
 
+      <FadeIn delay={80}>
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Collections trend</Text>
+          <Text style={{ color: theme.colors.muted, fontSize: 11, fontWeight: '600' }}>Paid instalments · 6 months</Text>
+        </View>
+        <AreaChart data={payTrend.values} labels={payTrend.labels} height={120} color={theme.colors.green} formatValue={v => formatMoney(v)} />
+      </Card>
+      </FadeIn>
+
+      <FadeIn delay={140}>
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>New cases per month</Text>
+          <Text style={{ color: theme.colors.muted, fontSize: 11, fontWeight: '600' }}>Submissions · 6 months</Text>
+        </View>
+        <AreaChart data={caseTrend.values} labels={caseTrend.labels} height={110} color={theme.colors.orange} />
+      </Card>
+      </FadeIn>
+
+      <FadeIn delay={200}>
       <Card>
         <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Cases by status</Text>
-        {groups.every(g => g.count === 0) ? <EmptyState title="No case data" /> : groups.map(g => (
-          <View key={g.status} style={{ gap: 5 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: theme.colors.text, textTransform: 'capitalize' }}>{g.tone.label}</Text>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: g.tone.fg }}>{g.count}</Text>
-            </View>
-            <View style={{ height: 7, borderRadius: 4, backgroundColor: theme.colors.mintDeep, overflow: 'hidden' }}>
-              <View style={{ width: `${totalCases ? (g.count / totalCases) * 100 : 0}%`, height: '100%', backgroundColor: g.tone.fg, borderRadius: 4 }} />
-            </View>
-          </View>
-        ))}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <DonutChart segments={donutSegs} size={128} thickness={18} centerValue={String(totalCases)} centerLabel="cases" />
+          <DonutLegend segments={donutSegs} />
+        </View>
       </Card>
+      </FadeIn>
 
+      <FadeIn delay={260}>
+      <Card>
+        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Status counts</Text>
+        <BarChart data={barData} height={120} formatValue={v => String(v)} />
+      </Card>
+      </FadeIn>
+
+      <FadeIn delay={320}>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.colors.dangerSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -68,8 +102,10 @@ export default function Reports() {
             <Text style={{ fontWeight: '800', color: theme.colors.forest }}>Complaints</Text>
             <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{complaints.length} total · {complaints.filter(c => c.status !== 'resolved').length} open</Text>
           </View>
+          <CountUp value={complaints.length} style={{ fontSize: 22, fontWeight: '900', color: theme.colors.forest }} />
         </View>
       </Card>
+      </FadeIn>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}><Button title="Export CSV" variant="outline" icon="download-outline" onPress={() => toast('Export is disabled in demo mode — no backend connected', { tone: 'info' })} /></View>

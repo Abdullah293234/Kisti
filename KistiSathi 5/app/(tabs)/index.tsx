@@ -6,8 +6,9 @@ import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { roleLabels } from '@/lib/navigation';
 import { theme, statusTone, formatMoney, formatDate } from '@/lib/theme';
-import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower, borrowerName } from '@/lib/data';
-import { ScrollScreen, Card, Stat, ListRow, Badge, Avatar, ProgressBar, EmptyState } from '@/components/UI';
+import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower, borrowerName, monthlySeries } from '@/lib/data';
+import { ScrollScreen, Card, Stat, ListRow, Badge, Avatar, ProgressBar, EmptyState, FadeIn, CountUp, Pulse } from '@/components/UI';
+import { AreaChart, BarChart, DonutChart, DonutLegend } from '@/components/charts';
 
 type DashData = {
   borrower?: any; loan?: any; payments?: any[];
@@ -68,7 +69,9 @@ function HeaderRow({ role, name }: { role: string; name?: string | null }) {
       </View>
       <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1, position: 'relative' })}>
         <Ionicons name="notifications-outline" size={20} color={theme.colors.forest} />
-        <View style={{ position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.danger, borderWidth: 1.5, borderColor: 'white' }} />
+        <View style={{ position: 'absolute', top: 8, right: 9 }}>
+          <Pulse color={theme.colors.danger} size={9} />
+        </View>
       </Pressable>
     </View>
   );
@@ -86,14 +89,15 @@ function BorrowerDash({ data }: { data: DashData }) {
 
   return (
     <View style={{ gap: 14 }}>
+      <FadeIn delay={0}>
       <Card style={{ backgroundColor: theme.colors.forest, borderColor: theme.colors.forest, gap: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View>
             <Text style={{ color: theme.colors.mint, fontSize: 12, fontWeight: '700' }}>OUTSTANDING BALANCE</Text>
-            <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 4 }}>{formatMoney(outstanding)}</Text>
+            <CountUp value={outstanding} format={n => formatMoney(Math.round(n))} style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 4 }} />
           </View>
           <View style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center' }}>
-            <Text style={{ color: theme.colors.yellow, fontSize: 18, fontWeight: '900' }}>{pct}%</Text>
+            <CountUp value={pct} format={n => `${Math.round(n)}%`} duration={1100} style={{ color: theme.colors.yellow, fontSize: 18, fontWeight: '900' }} />
             <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: '600' }}>REPAID</Text>
           </View>
         </View>
@@ -103,11 +107,22 @@ function BorrowerDash({ data }: { data: DashData }) {
           <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>Principal: {formatMoney(principal)}</Text>
         </View>
       </Card>
+      </FadeIn>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}><Stat label="Next instalment" value={nextPending ? formatMoney(nextPending.amount) : '—'} hint={daysLeft !== null ? (daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : daysLeft === 0 ? 'Due today' : `Due in ${daysLeft}d`) : undefined} tone="orange" icon="calendar-outline" /></View>
         <View style={{ flex: 1 }}><Stat label="My cases" value={String(cases.length)} hint="Hardship requests" tone="blue" icon="folder-open-outline" /></View>
       </View>
+
+      <FadeIn delay={120}>
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Payment trend</Text>
+          <Text style={{ color: theme.colors.muted, fontSize: 11, fontWeight: '600' }}>Last 6 months</Text>
+        </View>
+        <PaymentTrend payments={payments} />
+      </Card>
+      </FadeIn>
 
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Quick actions</Text>
@@ -129,6 +144,15 @@ function BorrowerDash({ data }: { data: DashData }) {
       </View>
     </View>
   );
+}
+
+function PaymentTrend({ payments }: { payments: any[] }) {
+  const paid = payments.filter(p => p.status === 'paid' && p.paid_at);
+  const series = monthlySeries(paid, 'paid_at', 'amount', 6);
+  if (series.values.every(v => v === 0)) {
+    return <Text style={{ color: theme.colors.muted, fontSize: 12 }}>No paid instalments in the last 6 months.</Text>;
+  }
+  return <AreaChart data={series.values} labels={series.labels} height={110} color={theme.colors.green} formatValue={v => formatMoney(v)} />;
 }
 
 function StaffDash({ role, data, openCases }: { role: string; data: DashData; openCases: number }) {
@@ -162,6 +186,23 @@ function StaffDash({ role, data, openCases }: { role: string; data: DashData; op
         <View style={{ flex: 1 }}><Stat label="Collected" value={formatMoney(paidTotal)} tone="orange" icon="cash-outline" /></View>
       </View>
 
+      <FadeIn delay={100}>
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Case intake trend</Text>
+          <Text style={{ color: theme.colors.muted, fontSize: 11, fontWeight: '600' }}>Last 6 months</Text>
+        </View>
+        <StaffCaseTrend cases={cases} />
+      </Card>
+      </FadeIn>
+
+      <FadeIn delay={180}>
+      <Card>
+        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Status breakdown</Text>
+        <StaffStatusDonut cases={cases} />
+      </Card>
+      </FadeIn>
+
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Quick actions</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -181,11 +222,35 @@ function StaffDash({ role, data, openCases }: { role: string; data: DashData; op
   );
 }
 
+function StaffCaseTrend({ cases }: { cases: any[] }) {
+  const series = monthlySeries(cases, 'created_at', undefined, 6);
+  if (series.values.every(v => v === 0)) return <Text style={{ color: theme.colors.muted, fontSize: 12 }}>No cases in the last 6 months.</Text>;
+  return <AreaChart data={series.values} labels={series.labels} height={110} color={theme.colors.green} />;
+}
+
+function StaffStatusDonut({ cases }: { cases: any[] }) {
+  const groups = [
+    { key: 'submitted', label: 'Submitted', color: theme.colors.info },
+    { key: 'under_review', label: 'Under review', color: theme.colors.orange },
+    { key: 'info_requested', label: 'Info requested', color: theme.colors.yellow },
+    { key: 'approved', label: 'Approved', color: theme.colors.green },
+    { key: 'rejected', label: 'Rejected', color: theme.colors.danger }
+  ].map(g => ({ ...g, value: cases.filter(c => c.status === g.key).length })).filter(g => g.value > 0);
+  if (groups.length === 0) return <Text style={{ color: theme.colors.muted, fontSize: 12 }}>No cases yet.</Text>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <DonutChart segments={groups} size={120} thickness={18} centerValue={String(cases.length)} centerLabel="cases" />
+      <DonutLegend segments={groups} />
+    </View>
+  );
+}
+
 export function CaseRow({ c, showBorrower }: { c: any; showBorrower?: boolean }) {
   const [name, setName] = useState<string>('');
   useEffect(() => { let on = true; borrowerName(c.borrower_id).then(n => on && setName(n)); return () => { on = false; }; }, [c.borrower_id]);
   const t = statusTone(c.status);
   return (
+    <FadeIn distance={10}>
     <ListRow
       icon="folder-open-outline" iconBg={t.bg}
       title={c.case_number ?? 'Case'}
@@ -193,6 +258,7 @@ export function CaseRow({ c, showBorrower }: { c: any; showBorrower?: boolean })
       right={<Badge status={c.status} />}
       onPress={() => router.push({ pathname: '/case/[id]', params: { id: c.id } })}
     />
+    </FadeIn>
   );
 }
 

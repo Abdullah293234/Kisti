@@ -5,9 +5,11 @@ import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { getBorrowerByProfile } from '@/lib/data';
 import { theme } from '@/lib/theme';
-import { ScrollScreen, Heading, Card, Field, Button, Chip, EmptyState } from '@/components/UI';
+import { ScrollScreen, Heading, Card, Field, Button, Chip, EmptyState, FadeIn } from '@/components/UI';
+import { DonutChart, DonutLegend } from '@/components/charts';
 import { useToast } from '@/components/Toast';
 import { CaseRow } from './index';
+import { statusTone } from '@/lib/theme';
 
 const FILTERS = ['All', 'submitted', 'under_review', 'info_requested', 'approved', 'rejected'] as const;
 
@@ -113,6 +115,26 @@ export default function Cases() {
           <Field label="Details" value={details} onChangeText={setDetails} multiline placeholder="Explain the situation and expected duration…" />
           <Button title={busy ? 'Submitting…' : 'Submit case'} onPress={create} loading={busy} icon="send-outline" />
         </Card>
+      )}
+
+      {isStaff && rows.length > 0 && (
+        <FadeIn delay={40}>
+        <Card>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Queue overview</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <DonutChart
+              size={104} thickness={15}
+              centerValue={String(rows.length)} centerLabel="cases"
+              segments={['submitted', 'under_review', 'info_requested', 'approved', 'rejected']
+                .map(s => ({ value: rows.filter(r => r.status === s).length, color: statusTone(s).fg, label: s }))
+                .filter(s => s.value > 0)}
+            />
+            <DonutLegend segments={['submitted', 'under_review', 'info_requested', 'approved', 'rejected']
+              .map(s => ({ value: rows.filter(r => r.status === s).length, color: statusTone(s).fg, label: statusTone(s).label }))
+              .filter(s => s.value > 0)} />
+          </View>
+        </Card>
+        </FadeIn>
       )}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

@@ -4,8 +4,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { theme, formatMoney, formatDate } from '@/lib/theme';
-import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower } from '@/lib/data';
-import { ScrollScreen, Card, Stat, ListRow, Badge, Button, EmptyState, ProgressBar, InfoRow } from '@/components/UI';
+import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower, monthlySeries } from '@/lib/data';
+import { ScrollScreen, Card, Stat, Badge, Button, EmptyState, ProgressBar, InfoRow, FadeIn } from '@/components/UI';
+import { AreaChart } from '@/components/charts';
 import { useToast } from '@/components/Toast';
 
 export default function Loan() {
@@ -76,6 +77,16 @@ export default function Loan() {
         <InfoRow label="Next due date" value={formatDate(loan.next_due_date)} />
         <InfoRow label="Borrower ID" value={borrower?.borrower_code} />
       </Card>
+
+      <FadeIn delay={80}>
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Repayment trend</Text>
+          <Text style={{ color: theme.colors.muted, fontSize: 11, fontWeight: '600' }}>Paid per month</Text>
+        </View>
+        <AreaChart data={monthlySeries(payments.filter(p => p.status === 'paid' && p.paid_at), 'paid_at', 'amount', 6).values} labels={monthlySeries(payments.filter(p => p.status === 'paid' && p.paid_at), 'paid_at', 'amount', 6).labels} height={100} color={theme.colors.green} formatValue={v => formatMoney(v)} />
+      </Card>
+      </FadeIn>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}><Button title="Installment history" variant="secondary" icon="book-outline" onPress={() => router.push('/passbook')} /></View>

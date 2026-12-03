@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, TextInput, ActivityIndicator, ViewStyle, ScrollView, Pressable, Image, ImageStyle } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, TextInput, ActivityIndicator, ViewStyle, ScrollView, Pressable, Image, ImageStyle, Animated, Easing } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { theme, statusTone, initials } from '@/lib/theme';
@@ -210,6 +210,54 @@ export function ProgressBar({ value, max, color = theme.colors.green, height = 8
 
 export function Divider() {
   return <View style={{ height: 1, backgroundColor: theme.colors.hairline }} />;
+}
+
+export function FadeIn({ children, delay = 0, distance = 14, style }: { children: React.ReactNode; delay?: number; distance?: number; style?: ViewStyle }) {
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: 1, duration: 420, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []);
+  return (
+    <Animated.View style={[{
+      opacity: anim,
+      transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }]
+    }, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+export function CountUp({ value, format = (n: number) => String(Math.round(n)), duration = 900, style }: { value: number; format?: (n: number) => string; duration?: number; style?: any }) {
+  const [display, setDisplay] = useState(0);
+  const prev = useRef(0);
+  useEffect(() => {
+    const from = prev.current;
+    prev.current = value;
+    const start = Date.now();
+    let raf: any;
+    const tick = () => {
+      const t = Math.min(1, (Date.now() - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(from + (value - from) * eased);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration]);
+  return <Text style={style}>{format(display)}</Text>;
+}
+
+export function Pulse({ children, color = theme.colors.green, size = 10 }: { children?: React.ReactNode; color?: string; size?: number }) {
+  const anim = useRef(new Animated.Value(0.4)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(anim, { toValue: 1, duration: 900, useNativeDriver: true }),
+      Animated.timing(anim, { toValue: 0.4, duration: 900, useNativeDriver: true })
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  return <Animated.View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, opacity: anim, transform: [{ scale: anim.interpolate({ inputRange: [0.4, 1], outputRange: [0.8, 1.5] }) }] }}>{children}</Animated.View>;
 }
 
 export function Logo({ width = 180, style }: { width?: number; style?: ImageStyle }) {
