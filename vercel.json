@@ -1,0 +1,6 @@
+{
+  "installCommand": "npm install --prefix \"KistiSathi 5\"",
+  "buildCommand": "npm run build:web --prefix \"KistiSathi 5\"",
+  "outputDirectory": "KistiSathi 5/dist",
+  "framework": null
+}
