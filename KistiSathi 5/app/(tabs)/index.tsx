@@ -1,32 +1,208 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, View, Alert, TouchableOpacity } from 'react-native';
-import { router } from 'expo-router';
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { roleLabels } from '@/lib/navigation';
-import { Screen, Heading, Card, Stat, PrimaryButton } from '@/components/UI';
-import { theme } from '@/lib/theme';
+import { theme, statusTone, formatMoney, formatDate } from '@/lib/theme';
+import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower, borrowerName } from '@/lib/data';
+import { ScrollScreen, Card, Stat, ListRow, Badge, Avatar, ProgressBar, EmptyState } from '@/components/UI';
+
+type DashData = {
+  borrower?: any; loan?: any; payments?: any[];
+  cases?: any[]; borrowers?: any[]; paidTotal?: number;
+};
 
 export default function Dashboard() {
- const {profile,session}=useAuth(); const [stats,setStats]=useState({cases:0,borrowers:0,paid:0});
- useEffect(()=>{ let active=true; (async()=>{ if(!session)return;
-   const [c,b,p]=await Promise.all([
-     supabase.from('hardship_cases').select('id',{count:'exact',head:true}),
-     supabase.from('borrowers').select('id',{count:'exact',head:true}),
-     supabase.from('payments').select('id',{count:'exact',head:true}).eq('status','paid')
-   ]); if(active)setStats({cases:c.count??0,borrowers:b.count??0,paid:p.count??0});
- })(); return()=>{active=false}; },[session]);
- const role=profile?.role??'borrower';
- return <ScrollView><Screen>
-   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><View><Text style={{color:theme.colors.muted}}>Good day,</Text><Text style={{fontSize:22,fontWeight:'800',color:theme.colors.forest}}>{profile?.full_name??'KistiSathi user'}</Text><Text style={{color:theme.colors.green}}>{roleLabels[role]}</Text></View><TouchableOpacity onPress={()=>router.push('/notifications')}><Text style={{fontSize:22}}>♧</Text></TouchableOpacity></View>
-   <Heading title={role==='borrower'?'Your loan overview':'Workspace overview'} subtitle="A clear view of your instalments and cases."/>
-   {role==='borrower'? <Card><Text style={{color:theme.colors.muted}}>Outstanding balance</Text><Text style={{fontSize:30,fontWeight:'900',color:theme.colors.forest}}>৳ —</Text><Text style={{color:theme.colors.muted}}>Connect a loan account to see your live balance.</Text><PrimaryButton title="View loan details" onPress={()=>router.push('/loan')}/></Card>:
-   <View style={{flexDirection:'row',gap:10}}><View style={{flex:1}}><Stat label="Open cases" value={String(stats.cases)}/></View><View style={{flex:1}}><Stat label="Borrowers" value={String(stats.borrowers)}/></View></View>}
-   {role!=='borrower'&&<Stat label="Recorded paid payments" value={String(stats.paid)} hint="Count of payment records marked paid"/>}
-   <Heading title="Quick actions"/>
-   <View style={{gap:10}}>
-    {(role==='branch_manager'?[['Review case queue','/cases'],['Branch reports','/reports'],['Complaints','/complaints']]:role==='field_manager'?[['Borrower directory','/borrowers'],['Create hardship case','/cases'],['Bangla Voice AI','/voice']]:[['Digital passbook','/passbook'],['Payment history','/passbook'],['My hardship cases','/cases']]).map(([label,path])=><TouchableOpacity key={path+label} onPress={()=>router.push(path as any)} style={{backgroundColor:'white',borderColor:theme.colors.border,borderWidth:1,borderRadius:14,padding:16,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontWeight:'700',color:theme.colors.text}}>{label}</Text><Text style={{color:theme.colors.green}}>›</Text></TouchableOpacity>)}
-   </View>
-   <Card><Text style={{fontWeight:'800',color:theme.colors.forest}}>Need assistance?</Text><Text style={{color:theme.colors.muted}}>Contact support or submit a complaint from your workspace.</Text><PrimaryButton title="Help & Support" onPress={()=>router.push('/help')}/></Card>
- </Screen></ScrollView>;
+  const { profile, session } = useAuth();
+  const role = profile?.role ?? 'borrower';
+  const [data, setData] = useState<DashData>({});
+
+  const load = useCallback(async () => {
+    if (!session) return;
+    if (role === 'borrower') {
+      const b = await getBorrowerByProfile(profile?.id);
+      const loan = await getLoanForBorrower(b?.id);
+      const payments = await getPaymentsForBorrower(b?.id);
+      const cases = b ? (await supabase.from('hardship_cases').select('*').eq('borrower_id', b.id).order('created_at', { ascending: false })).data ?? [] : [];
+      const paid = payments.filter((p: any) => p.status === 'paid').reduce((s: number, p: any) => s + Number(p.amount), 0);
+      setData({ borrower: b, loan, payments, cases, paidTotal: paid });
+    } else {
+      const [cases, borrowers, payments] = await Promise.all([
+        supabase.from('hardship_cases').select('*').order('created_at', { ascending: false }),
+        supabase.from('borrowers').select('*').order('full_name'),
+        supabase.from('payments').select('*').eq('status', 'paid')
+      ]);
+      const paidTotal = (payments.data ?? []).reduce((s: number, p: any) => s + Number(p.amount), 0);
+      setData({ cases: cases.data ?? [], borrowers: borrowers.data ?? [], paidTotal });
+    }
+  }, [session, role, profile?.id]);
+
+  useEffect(() => { void load(); }, [load]);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const cases = data.cases ?? [];
+  const openCases = cases.filter(c => ['submitted', 'under_review', 'info_requested'].includes(c.status)).length;
+
+  return (
+    <ScrollScreen contentStyle={{ paddingBottom: 30 }}>
+      <HeaderRow role={role} name={profile?.full_name} />
+
+      {role === 'borrower' ? <BorrowerDash data={data} /> : <StaffDash role={role} data={data} openCases={openCases} />}
+    </ScrollScreen>
+  );
+}
+
+function HeaderRow({ role, name }: { role: string; name?: string | null }) {
+  const firstName = (name ?? 'there').split(' ')[0];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Avatar name={name} size={46} />
+        <View>
+          <Text style={{ color: theme.colors.muted, fontSize: 12, fontWeight: '600' }}>Assalamu alaikum,</Text>
+          <Text style={{ fontSize: 19, fontWeight: '800', color: theme.colors.forest }}>{firstName}</Text>
+          <Text style={{ color: theme.colors.green, fontSize: 11, fontWeight: '700' }}>{roleLabels[role as keyof typeof roleLabels]}</Text>
+        </View>
+      </View>
+      <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1, position: 'relative' })}>
+        <Ionicons name="notifications-outline" size={20} color={theme.colors.forest} />
+        <View style={{ position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.danger, borderWidth: 1.5, borderColor: 'white' }} />
+      </Pressable>
+    </View>
+  );
+}
+
+function BorrowerDash({ data }: { data: DashData }) {
+  const { loan, payments = [], cases = [], paidTotal = 0, borrower } = data;
+  const outstanding = Number(loan?.outstanding_amount ?? 0);
+  const principal = Number(loan?.principal_amount ?? 0);
+  const paid = principal - outstanding;
+  const pct = principal > 0 ? Math.round((paid / principal) * 100) : 0;
+  const nextPending = payments.find(p => p.status === 'pending');
+  const nextDue = loan?.next_due_date ? new Date(loan.next_due_date) : null;
+  const daysLeft = nextDue ? Math.ceil((nextDue.getTime() - Date.now()) / 86400000) : null;
+
+  return (
+    <View style={{ gap: 14 }}>
+      <Card style={{ backgroundColor: theme.colors.forest, borderColor: theme.colors.forest, gap: 12 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <View>
+            <Text style={{ color: theme.colors.mint, fontSize: 12, fontWeight: '700' }}>OUTSTANDING BALANCE</Text>
+            <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 4 }}>{formatMoney(outstanding)}</Text>
+          </View>
+          <View style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center' }}>
+            <Text style={{ color: theme.colors.yellow, fontSize: 18, fontWeight: '900' }}>{pct}%</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: '600' }}>REPAID</Text>
+          </View>
+        </View>
+        <ProgressBar value={paid} max={principal} color={theme.colors.yellow} height={8} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>Paid: {formatMoney(paidTotal)}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>Principal: {formatMoney(principal)}</Text>
+        </View>
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}><Stat label="Next instalment" value={nextPending ? formatMoney(nextPending.amount) : '—'} hint={daysLeft !== null ? (daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : daysLeft === 0 ? 'Due today' : `Due in ${daysLeft}d`) : undefined} tone="orange" icon="calendar-outline" /></View>
+        <View style={{ flex: 1 }}><Stat label="My cases" value={String(cases.length)} hint="Hardship requests" tone="blue" icon="folder-open-outline" /></View>
+      </View>
+
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Quick actions</Text>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <QuickAction icon="wallet-outline" label="Loan" tint={theme.colors.green} onPress={() => router.push('/loan')} />
+          <QuickAction icon="book-outline" label="Passbook" tint={theme.colors.info} onPress={() => router.push('/passbook')} />
+          <QuickAction icon="folder-open-outline" label="My cases" tint={theme.colors.orange} onPress={() => router.push('/cases')} />
+          <QuickAction icon="chatbubble-ellipses-outline" label="Support" tint={theme.colors.danger} onPress={() => router.push('/complaints')} />
+        </View>
+      </View>
+
+      <View style={{ gap: 4 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Recent cases</Text>
+          <Pressable onPress={() => router.push('/cases')}><Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 13 }}>See all</Text></Pressable>
+        </View>
+        {cases.length === 0 ? <Card><EmptyState icon="folder-open-outline" title="No cases yet" subtitle="Submit a hardship request if you need support." /></Card> :
+          cases.slice(0, 3).map(c => <CaseRow key={c.id} c={c} />)}
+      </View>
+    </View>
+  );
+}
+
+function StaffDash({ role, data, openCases }: { role: string; data: DashData; openCases: number }) {
+  const cases = data.cases ?? [];
+  const borrowers = data.borrowers ?? [];
+  const paidTotal = data.paidTotal ?? 0;
+  const recent = cases.slice(0, 3);
+  const actions = role === 'branch_manager'
+    ? [['bar-chart-outline', 'Reports', '/reports', theme.colors.info], ['chatbubble-ellipses-outline', 'Complaints', '/complaints', theme.colors.danger], ['notifications-outline', 'Alerts', '/notifications', theme.colors.orange], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const
+    : [['people-outline', 'Borrowers', '/borrowers', theme.colors.green], ['add-circle-outline', 'New case', '/cases', theme.colors.orange], ['mic-outline', 'Voice AI', '/voice', theme.colors.info], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const;
+
+  return (
+    <View style={{ gap: 14 }}>
+      <Card style={{ backgroundColor: theme.colors.forest, borderColor: theme.colors.forest, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={role === 'branch_manager' ? 'business-outline' : 'walk-outline'} size={26} color={theme.colors.yellow} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>{role === 'branch_manager' ? 'Branch overview' : 'Field overview'}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12 }}>Branch 01 · Gazipur</Text>
+        </View>
+        <View style={{ alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, padding: 10 }}>
+          <Text style={{ color: theme.colors.yellow, fontSize: 20, fontWeight: '900' }}>{openCases}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: '700' }}>OPEN</Text>
+        </View>
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}><Stat label="Cases" value={String(cases.length)} hint={`${openCases} open`} tone="green" icon="folder-open-outline" /></View>
+        <View style={{ flex: 1 }}><Stat label="Borrowers" value={String(borrowers.length)} tone="blue" icon="people-outline" /></View>
+        <View style={{ flex: 1 }}><Stat label="Collected" value={formatMoney(paidTotal)} tone="orange" icon="cash-outline" /></View>
+      </View>
+
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Quick actions</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {actions.map(([icon, label, path, tint]) => <QuickAction key={label} icon={icon} label={label} tint={tint} onPress={() => router.push(path as any)} />)}
+        </View>
+      </View>
+
+      <View style={{ gap: 4 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Latest cases</Text>
+          <Pressable onPress={() => router.push('/cases')}><Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 13 }}>Case queue</Text></Pressable>
+        </View>
+        {recent.length === 0 ? <Card><EmptyState title="No cases yet" subtitle="New hardship cases will appear here." /></Card> :
+          recent.map(c => <CaseRow key={c.id} c={c} showBorrower />)}
+      </View>
+    </View>
+  );
+}
+
+export function CaseRow({ c, showBorrower }: { c: any; showBorrower?: boolean }) {
+  const [name, setName] = useState<string>('');
+  useEffect(() => { let on = true; borrowerName(c.borrower_id).then(n => on && setName(n)); return () => { on = false; }; }, [c.borrower_id]);
+  const t = statusTone(c.status);
+  return (
+    <ListRow
+      icon="folder-open-outline" iconBg={t.bg}
+      title={c.case_number ?? 'Case'}
+      subtitle={`${name}${c.reason ? ' · ' + c.reason : ''} · ${formatDate(c.created_at)}`}
+      right={<Badge status={c.status} />}
+      onPress={() => router.push({ pathname: '/case/[id]', params: { id: c.id } })}
+    />
+  );
+}
+
+export function QuickAction({ icon, label, tint, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; tint: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [{ alignItems: 'center', gap: 8, width: '22%', opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
+      <View style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: tint + '14', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: tint + '30' }}>
+        <Ionicons name={icon} size={24} color={tint} />
+      </View>
+      <Text style={{ fontSize: 11, fontWeight: '700', color: theme.colors.text, textAlign: 'center' }}>{label}</Text>
+    </Pressable>
+  );
 }

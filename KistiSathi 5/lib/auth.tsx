@@ -12,20 +12,20 @@ type AuthState = {
 };
 const Ctx = createContext<AuthState>({
   session: null, profile: null, loading: false,
-  refreshProfile: async()=>{}, signIn:()=>{}, signOut:()=>{}
+  refreshProfile: async () => { }, signIn: () => { }, signOut: () => { }
 });
 const demoProfiles: Record<Profile['role'], Profile> = {
-  borrower: {id:'demo-user',full_name:'Demo Borrower',phone:'01700000000',role:'borrower',branch_id:'branch-01'},
-  field_manager: {id:'demo-field',full_name:'Demo Field Manager',phone:'01700000001',role:'field_manager',branch_id:'branch-01'},
-  branch_manager: {id:'demo-branch',full_name:'Demo Branch Manager',phone:'01700000002',role:'branch_manager',branch_id:'branch-01'}
+  borrower: { id: 'demo-user', full_name: 'Rahim Uddin', phone: '01711000001', role: 'borrower', branch_id: 'branch-01' },
+  field_manager: { id: 'demo-field', full_name: 'Nasrin Akter', phone: '01711000002', role: 'field_manager', branch_id: 'branch-01' },
+  branch_manager: { id: 'demo-branch', full_name: 'Tanvir Hasan', phone: '01711000003', role: 'branch_manager', branch_id: 'branch-01' }
 };
-export function AuthProvider({children}:{children:React.ReactNode}) {
-  const [role,setRole]=useState<Profile['role']>('borrower');
-  const [signedIn,setSignedIn]=useState(false);
-  const signIn=(nextRole:Profile['role']='borrower')=>{setRole(nextRole);setSignedIn(true);};
-  const signOut=()=>setSignedIn(false);
-  const profile=signedIn?demoProfiles[role]:null;
-  const session=signedIn?{user:{id:profile!.id,email:role+'@demo.kistisathi.test'}}:null;
-  return <Ctx.Provider value={{session,profile,loading:false,refreshProfile:async()=>{},signIn,signOut}}>{children}</Ctx.Provider>;
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [role, setRole] = useState<Profile['role']>('borrower');
+  const [signedIn, setSignedIn] = useState(false);
+  const signIn = (nextRole: Profile['role'] = 'borrower') => { setRole(nextRole); setSignedIn(true); };
+  const signOut = () => setSignedIn(false);
+  const profile = signedIn ? demoProfiles[role] : null;
+  const session = signedIn ? { user: { id: profile!.id, email: role + '@demo.kistisathi.test' } } : null;
+  return <Ctx.Provider value={{ session, profile, loading: false, refreshProfile: async () => { }, signIn, signOut }}>{children}</Ctx.Provider>;
 }
-export const useAuth=()=>useContext(Ctx);
+export const useAuth = () => useContext(Ctx);

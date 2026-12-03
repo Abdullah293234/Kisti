@@ -1,22 +1,127 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, View, TouchableOpacity } from 'react-native';
-import { router } from 'expo-router';
-import { supabase } from '@/lib/supabase';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/lib/auth';
-import { Screen, Heading, Card, Field, PrimaryButton } from '@/components/UI';
+import { supabase } from '@/lib/supabase';
+import { getBorrowerByProfile } from '@/lib/data';
 import { theme } from '@/lib/theme';
+import { ScrollScreen, Heading, Card, Field, Button, Chip, EmptyState } from '@/components/UI';
+import { useToast } from '@/components/Toast';
+import { CaseRow } from './index';
+
+const FILTERS = ['All', 'submitted', 'under_review', 'info_requested', 'approved', 'rejected'] as const;
 
 export default function Cases() {
- const {profile}=useAuth(); const [rows,setRows]=useState<any[]>([]); const [show,setShow]=useState(false);
- const [subject,setSubject]=useState(''); const [details,setDetails]=useState(''); const [busy,setBusy]=useState(false);
- const load=async()=>{const {data,error}=await supabase.from('hardship_cases').select('id,case_number,status,reason,created_at').order('created_at',{ascending:false}); if(error)Alert.alert('Could not load cases',error.message); else setRows(data??[]);};
- useEffect(()=>{void load()},[]);
- const create=async()=>{if(!subject||!details){Alert.alert('Required','Enter a reason and details.');return;}setBusy(true);
- let borrowerId: string | null = null; let caseBranchId = profile?.branch_id ?? null; if(profile?.role==='borrower'){ const {data: borrower, error: borrowerError}=await supabase.from('borrowers').select('id,branch_id').eq('profile_id',profile.id).maybeSingle(); if(borrowerError || !borrower){setBusy(false);Alert.alert('Borrower profile missing','Ask your administrator to link your login to a borrower record.');return;} borrowerId=borrower.id; caseBranchId=borrower.branch_id; } const {error}=await supabase.from('hardship_cases').insert({borrower_id:borrowerId,created_by:profile?.id,branch_id:caseBranchId,reason:subject,description:details,status:'submitted'});
- setBusy(false); if(error)Alert.alert('Could not create case',error.message);else{setShow(false);setSubject('');setDetails('');await load();Alert.alert('Submitted','Your case was submitted.');}};
- return <ScrollView><Screen><Heading title="Hardship cases" subtitle="Track submissions, reviews and decisions."/>
- {profile?.role!=='branch_manager'&&<PrimaryButton title={show?'Close form':'＋ New hardship case'} onPress={()=>setShow(!show)}/>}
- {show&&<Card><Heading title="New case" subtitle="Provide a short reason and supporting details."/><Field label="Reason" value={subject} onChangeText={setSubject} placeholder="e.g. Temporary income disruption"/><Field label="Details" value={details} onChangeText={setDetails} multiline placeholder="Explain the situation…"/><PrimaryButton title={busy?'Submitting…':'Submit case'} onPress={create} disabled={busy}/></Card>}
- {rows.length===0?<Card><Text style={{color:theme.colors.muted}}>No cases are available for this account yet.</Text></Card>:rows.map(row=><TouchableOpacity key={row.id} onPress={()=>router.push({pathname:'/case/[id]',params:{id:row.id}})}><Card><View style={{flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontWeight:'800',color:theme.colors.forest}}>{row.case_number??'Case'}</Text><Text style={{color:theme.colors.green,fontWeight:'700'}}>{row.status}</Text></View><Text style={{color:theme.colors.text}}>{row.reason}</Text><Text style={{fontSize:12,color:theme.colors.muted}}>{new Date(row.created_at).toLocaleDateString()}</Text></Card></TouchableOpacity>)}
- </Screen></ScrollView>;
+  const { profile } = useAuth();
+  const { toast } = useToast();
+  const role = profile?.role ?? 'borrower';
+  const [rows, setRows] = useState<any[]>([]);
+  const [filter, setFilter] = useState<string>('All');
+  const [showForm, setShowForm] = useState(false);
+  const [subject, setSubject] = useState('');
+  const [details, setDetails] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [myBorrower, setMyBorrower] = useState<any>(null);
+  const [borrowers, setBorrowers] = useState<any[]>([]);
+  const [pickedBorrower, setPickedBorrower] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (showForm && role !== 'borrower' && borrowers.length === 0) {
+      supabase.from('borrowers').select('*').eq('branch_id', profile?.branch_id ?? 'branch-01').order('full_name')
+        .then(({ data }: any) => setBorrowers(data ?? []));
+    }
+  }, [showForm, role, borrowers.length, profile?.branch_id]);
+
+  const load = useCallback(async () => {
+    let q = supabase.from('hardship_cases').select('*').order('created_at', { ascending: false });
+    if (role === 'borrower') {
+      const b = await getBorrowerByProfile(profile?.id);
+      setMyBorrower(b);
+      if (b) q = supabase.from('hardship_cases').select('*').eq('borrower_id', b.id).order('created_at', { ascending: false });
+      else { setRows([]); return; }
+    } else if (role === 'field_manager') {
+      // Field managers see cases they created plus branch cases
+    }
+    const { data } = await q;
+    setRows(data ?? []);
+  }, [profile?.id, role]);
+
+  useEffect(() => { void load(); }, [load]);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const create = async () => {
+    if (!subject.trim() || !details.trim()) { toast('Please fill in the reason and details', { tone: 'error' }); return; }
+    setBusy(true);
+    let borrowerId: string | null = null;
+    let caseBranchId = profile?.branch_id ?? null;
+    if (role === 'borrower') {
+      const b = myBorrower ?? await getBorrowerByProfile(profile?.id);
+      if (!b) { setBusy(false); toast('No borrower profile linked to this account', { tone: 'error' }); return; }
+      borrowerId = b.id; caseBranchId = b.branch_id;
+    } else {
+      const b = borrowers.find(x => x.id === pickedBorrower);
+      if (!b) { setBusy(false); toast('Please select the borrower this case is for', { tone: 'error' }); return; }
+      borrowerId = b.id; caseBranchId = b.branch_id;
+    }
+    const caseNumber = `KS-HC-${1000 + rows.length + Math.floor(Math.random() * 90)}`;
+    const { data: inserted } = await supabase.from('hardship_cases').insert({
+      case_number: caseNumber, borrower_id: borrowerId, created_by: profile?.id,
+      branch_id: caseBranchId, status: 'submitted', reason: subject.trim(), description: details.trim(),
+      created_at: new Date().toISOString()
+    });
+    const newCaseId = inserted?.[0]?.id;
+    if (newCaseId) {
+      await supabase.from('case_activity_logs').insert({
+        case_id: newCaseId, action: 'Case submitted', note: `${profile?.full_name ?? 'User'} submitted ${caseNumber}.`, created_at: new Date().toISOString()
+      });
+    }
+    setBusy(false); setShowForm(false); setSubject(''); setDetails('');
+    toast('Hardship case submitted for review', { tone: 'success' });
+    await load();
+  };
+
+  const filtered = filter === 'All' ? rows : rows.filter(r => r.status === filter);
+  const isStaff = role !== 'borrower';
+
+  return (
+    <ScrollScreen>
+      <Heading
+        title={role === 'branch_manager' ? 'Case queue' : 'My cases'}
+        subtitle={role === 'branch_manager' ? 'Review and decide on hardship requests.' : 'Track your hardship support requests.'}
+        action={isStaff ? <Button small title="＋ New case" onPress={() => setShowForm(s => !s)} /> : undefined}
+      />
+
+      {role === 'borrower' && (
+        <Button title={showForm ? 'Close form' : '＋ New hardship case'} variant={showForm ? 'secondary' : 'primary'} icon={showForm ? 'close' : 'add'} onPress={() => setShowForm(s => !s)} />
+      )}
+
+      {showForm && (
+        <Card>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 16 }}>New hardship case</Text>
+          {isStaff && (
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 13 }}>Borrower</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {borrowers.map(b => (
+                  <Chip key={b.id} label={`${b.full_name} · ${b.borrower_code}`} active={pickedBorrower === b.id} onPress={() => setPickedBorrower(b.id)} />
+                ))}
+                {borrowers.length === 0 && <Text style={{ color: theme.colors.muted, fontSize: 12 }}>Loading borrowers…</Text>}
+              </View>
+            </View>
+          )}
+          <Field label="Reason" value={subject} onChangeText={setSubject} placeholder="e.g. Temporary income disruption" icon="alert-circle-outline" />
+          <Field label="Details" value={details} onChangeText={setDetails} multiline placeholder="Explain the situation and expected duration…" />
+          <Button title={busy ? 'Submitting…' : 'Submit case'} onPress={create} loading={busy} icon="send-outline" />
+        </Card>
+      )}
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {FILTERS.map(f => <Chip key={f} label={f === 'All' ? 'All' : f.replace('_', ' ')} active={filter === f} onPress={() => setFilter(f)} />)}
+      </View>
+
+      {filtered.length === 0 ? (
+        <Card padded={false}><EmptyState icon="folder-open-outline" title="No cases found" subtitle={filter === 'All' ? 'No hardship cases yet — tap New case to create one.' : `No cases with status “${filter.replace('_', ' ')}”.`} /></Card>
+      ) : filtered.map(c => <CaseRow key={c.id} c={c} showBorrower={isStaff} />)}
+    </ScrollScreen>
+  );
 }
