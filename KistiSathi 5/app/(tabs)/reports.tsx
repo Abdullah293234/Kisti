@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -34,6 +34,22 @@ export default function Reports() {
 
   useEffect(() => { void load(); }, [load]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const exportCsv = () => {
+    const header = 'case_number,borrower_id,status,reason,created_at\n';
+    const body = cases.map(c => [c.case_number, c.borrower_id, c.status, `"${(c.reason ?? '').replace(/"/g, '""')}"`, c.created_at].join(',')).join('\n');
+    const csv = header + body;
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'kistisathi-cases.csv'; a.click();
+      URL.revokeObjectURL(url);
+      toast('CSV downloaded', { tone: 'success' });
+    } else {
+      toast('CSV export is available on the web build', { tone: 'info' });
+    }
+  };
 
   const totalCases = cases.length;
   const approved = cases.filter(c => c.status === 'approved').length;
@@ -108,7 +124,7 @@ export default function Reports() {
       </FadeIn>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Button title="Export CSV" variant="outline" icon="download-outline" onPress={() => toast('Export is disabled in demo mode — no backend connected', { tone: 'info' })} /></View>
+        <View style={{ flex: 1 }}><Button title="Export CSV" variant="outline" icon="download-outline" onPress={exportCsv} /></View>
         <View style={{ flex: 1 }}><Button title="Refresh" variant="secondary" icon="refresh-outline" onPress={() => void load()} /></View>
       </View>
 

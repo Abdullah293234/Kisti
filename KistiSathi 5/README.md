@@ -140,3 +140,52 @@ Entry points: Field Manager dashboard → "My borrowers by occupation" quick act
 ### Charts — `components/charts.tsx`
 
 Added `StackedBarChart` (animated stacked horizontal bars with legend) alongside the existing `HBarChart`, `DonutChart` and `Sparkline` used by these screens.
+
+## Engagement & analytics features (demo)
+
+A second wave of frontend-only features covering borrower self-service, field operations and branch management. All data is mock/derived — no backend, API or real payments.
+
+### Borrower screens
+
+| Route | Feature |
+|---|---|
+| `/emi-calendar` | EMI schedule generated from the loan's instalment pattern; paid/upcoming/overdue states; "Pay next instalment" simulates a payment into the demo records (visible in passbook) |
+| `/eligibility` | Loan eligibility checker — income, dependents, existing loans, occupation, history → indicative eligible amount + score grade. Pure frontend affordability rule, clearly labeled illustrative |
+| `/documents` | KYC document checklist with real file picking via `expo-document-picker`; upload state tracked locally |
+| `/learn` | Financial literacy modules (EMI, on-time payment, saving, passbook, hardship support, responsible borrowing) in a reader modal |
+| `/referrals` | Referral code share/copy, family member linking toggles |
+
+Entry point: borrower dashboard → "Money tools" card.
+
+### Field Manager screens
+
+| Route | Feature |
+|---|---|
+| `/field-visits` | Daily visit planner — route list with check-in/out toggles, progress bar, weekly attendance strip with per-day collection counts |
+| `/offline-sync` | Offline/online toggle, pending submission queue, simulated sync with progress bar |
+| `/transcript` (updated) | Approved transcripts can now spawn a pre-filled hardship case ("Create case from transcript") |
+
+Entry points: FM dashboard quick actions (Visits, Sync).
+
+### Branch Manager screens
+
+| Route | Feature |
+|---|---|
+| `/risk` | At-risk borrowers — delinquency buckets (1–30/31–60/61–90/90+ days) computed from loan due dates + pending payments, exposure totals, suggested actions |
+| `/groups` | Self-help groups — member/loan counts, meeting days, attendance bars, joint-liability flags, per-group detail with log-meeting action |
+| `/workload` | Staff workload heatmap — FM × weekday intensity grid (0–10) with legend |
+| `/approvals` | Loan approval pipeline — application → verification → approved → disbursed stages, document completeness bars, approve/disburse/request-info actions |
+
+Entry points: BM dashboard quick actions. Reports "Export CSV" now downloads a real CSV on web.
+
+### App-wide settings (`lib/settings.tsx`)
+
+- **Dark mode** — full palette swap (`theme.colors` mutated to a dark palette, persisted to `localStorage` on web)
+- **বাংলা language toggle** — dictionary covers tab labels, role names, dashboard and profile strings; untranslated screens fall back to English
+- **Reduce motion** — disables FadeIn/Pulse animations via `motionFlags`
+- **Onboarding tour** — 4-slide welcome modal on first login per device, replayable from Profile → Preferences
+- **Accessibility** — `accessibilityRole`/`accessibilityLabel` on Button, Chip and ListRow
+
+### Mock data — `lib/featureData.ts`
+
+`todayVisits`, `weekAttendance`, `offlineQueue`, `GROUPS`, `approvalQueue`, `workloadMatrix`, `riskRows`, `emiSchedule`, `checkEligibility`, `DOC_ITEMS`, `FAMILY_MEMBERS`, `LITERACY_MODULES`. All deterministic (seeded RNG) or derived from the existing loan/payment seed data.

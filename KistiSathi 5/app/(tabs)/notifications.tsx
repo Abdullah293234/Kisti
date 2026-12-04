@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme, formatDateTime } from '@/lib/theme';
@@ -28,6 +28,14 @@ export default function Notifications() {
     }
     toast('All notifications marked as read');
     await load();
+  };
+
+  const actionFor = (n: any): { label: string; route: string } | null => {
+    const t = (n.title + ' ' + n.body).toLowerCase();
+    if (t.includes('instalment') || t.includes('payment') || t.includes('due')) return { label: 'Pay now', route: '/loan' };
+    if (t.includes('case') || t.includes('hardship')) return { label: 'View case', route: '/cases' };
+    if (t.includes('complaint') || t.includes('support')) return { label: 'Get help', route: '/complaints' };
+    return null;
   };
 
   const markOne = async (n: any) => {
@@ -65,6 +73,13 @@ export default function Notifications() {
                     </View>
                     <Text style={{ color: theme.colors.muted, fontSize: 12, lineHeight: 17 }}>{n.body}</Text>
                     <Text style={{ color: theme.colors.muted, fontSize: 10, marginTop: 2 }}>{formatDateTime(n.created_at)}</Text>
+                    {!n.read_at && actionFor(n) && (
+                      <Pressable
+                        onPress={() => { void markOne(n); router.push(actionFor(n)!.route as any); }}
+                        style={({ pressed }) => ({ alignSelf: 'flex-start', marginTop: 6, backgroundColor: theme.colors.green, borderRadius: theme.radius.pill, paddingHorizontal: 14, paddingVertical: 6, opacity: pressed ? 0.8 : 1 })}>
+                        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{actionFor(n)!.label}</Text>
+                      </Pressable>
+                    )}
                   </View>
                 </Pressable>
               </View>

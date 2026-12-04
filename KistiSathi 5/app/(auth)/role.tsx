@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   sub: { color: theme.colors.muted, fontSize: 15, fontWeight: '600' },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: 'white', borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border,
     borderLeftWidth: 4, padding: 16, ...theme.shadow
   },
   iconWrap: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

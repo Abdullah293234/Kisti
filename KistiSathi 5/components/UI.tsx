@@ -3,6 +3,7 @@ import { View, Text, TextInput, ActivityIndicator, ViewStyle, ScrollView, Pressa
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { theme, statusTone, initials } from '@/lib/theme';
+import { motionFlags } from '@/lib/settings';
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return <View style={[{ flex: 1, backgroundColor: theme.colors.background }, style]}>{children}</View>;
@@ -23,7 +24,7 @@ export function Header({ title, subtitle, back, right }: { title: string; subtit
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
       {back !== false && (
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))} hitSlop={10}
-          style={({ pressed }) => [{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 }]}>
+          style={({ pressed }) => [{ width: 38, height: 38, borderRadius: 19, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 }]}>
           <Ionicons name="chevron-back" size={20} color={theme.colors.forest} />
         </Pressable>
       )}
@@ -50,7 +51,7 @@ export function Heading({ title, subtitle, action }: { title: string; subtitle?:
 
 export function Card({ children, style, onPress, padded = true }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void; padded?: boolean }) {
   const inner = (
-    <View style={[{ backgroundColor: 'white', borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border, gap: 10, ...theme.shadow }, padded && { padding: 16 }, style]}>
+    <View style={[{ backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border, gap: 10, ...theme.shadow }, padded && { padding: 16 }, style]}>
       {children}
     </View>
   );
@@ -75,7 +76,7 @@ export function Button({ title, onPress, disabled, loading, variant = 'primary',
   };
   const p = palette[variant];
   return (
-    <Pressable disabled={disabled || loading} onPress={onPress}
+    <Pressable disabled={disabled || loading} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
       style={({ pressed }) => [{
         backgroundColor: disabled ? '#E4EAE6' : p.bg,
         borderWidth: variant === 'outline' ? 1.5 : 0,
@@ -108,10 +109,10 @@ export function Badge({ status, label }: { status?: string | null; label?: strin
 
 export function Chip({ label, active, onPress, icon }: { label: string; active?: boolean; onPress?: () => void; icon?: keyof typeof Ionicons.glyphMap }) {
   return (
-    <Pressable onPress={onPress}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }}
       style={({ pressed }) => [{
         flexDirection: 'row', alignItems: 'center', gap: 6,
-        backgroundColor: active ? theme.colors.green : 'white',
+        backgroundColor: active ? theme.colors.green : theme.colors.surface,
         borderWidth: 1, borderColor: active ? theme.colors.green : theme.colors.border,
         borderRadius: theme.radius.pill, paddingHorizontal: 14, paddingVertical: 8,
         opacity: pressed ? 0.8 : 1
@@ -145,8 +146,8 @@ export function ListRow({ icon, iconBg, title, subtitle, right, onPress, chevron
   icon?: keyof typeof Ionicons.glyphMap; iconBg?: string; title: string; subtitle?: string; right?: React.ReactNode; onPress?: () => void; chevron?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'white', borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border, padding: 14, opacity: pressed ? 0.85 : 1, ...theme.shadow }]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={title}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors.border, padding: 14, opacity: pressed ? 0.85 : 1, ...theme.shadow }]}>
       {icon && (
         <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: iconBg ?? theme.colors.mint, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={icon} size={20} color={theme.colors.green} />
@@ -178,7 +179,7 @@ export function Field({ label, value, onChangeText, placeholder, secureTextEntry
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 13 }}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, paddingHorizontal: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, paddingHorizontal: 14 }}>
         {icon && <Ionicons name={icon} size={17} color={theme.colors.muted} style={{ marginRight: 8 }} />}
         <TextInput
           value={value} onChangeText={onChangeText} placeholder={placeholder} secureTextEntry={secureTextEntry}
@@ -213,8 +214,9 @@ export function Divider() {
 }
 
 export function FadeIn({ children, delay = 0, distance = 14, style }: { children: React.ReactNode; delay?: number; distance?: number; style?: ViewStyle }) {
-  const anim = useRef(new Animated.Value(0)).current;
+  const anim = useRef(new Animated.Value(motionFlags.reduce ? 1 : 0)).current;
   useEffect(() => {
+    if (motionFlags.reduce) return;
     Animated.timing(anim, { toValue: 1, duration: 420, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, []);
   return (
@@ -248,8 +250,9 @@ export function CountUp({ value, format = (n: number) => String(Math.round(n)), 
 }
 
 export function Pulse({ children, color = theme.colors.green, size = 10 }: { children?: React.ReactNode; color?: string; size?: number }) {
-  const anim = useRef(new Animated.Value(0.4)).current;
+  const anim = useRef(new Animated.Value(motionFlags.reduce ? 1 : 0.4)).current;
   useEffect(() => {
+    if (motionFlags.reduce) return;
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(anim, { toValue: 1, duration: 900, useNativeDriver: true }),
       Animated.timing(anim, { toValue: 0.4, duration: 900, useNativeDriver: true })

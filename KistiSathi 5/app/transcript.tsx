@@ -49,6 +49,29 @@ export default function TranscriptReview() {
     router.back();
   };
 
+  const createCaseFromTranscript = async () => {
+    if (!item?.borrower_id) { toast('No borrower linked to this recording', { tone: 'error' }); return; }
+    setBusy(true);
+    const caseNumber = `KS-HC-${1000 + Math.floor(Math.random() * 900)}`;
+    const { data: inserted } = await supabase.from('hardship_cases').insert({
+      case_number: caseNumber, borrower_id: item.borrower_id, created_by: 'demo-field',
+      branch_id: 'branch-01', status: 'submitted',
+      reason: 'Field report (voice note)',
+      description: `Auto-drafted from transcript ${item.id}.\n\n${(edit || item.transcript || '').slice(0, 500)}`,
+      created_at: new Date().toISOString()
+    });
+    const cid = inserted?.[0]?.id;
+    if (cid) {
+      await supabase.from('case_activity_logs').insert({
+        case_id: cid, action: 'Case submitted', note: `Case ${caseNumber} created from approved voice transcript.`, created_at: new Date().toISOString()
+      });
+      await supabase.from('transcripts').update({ case_id: cid, status: 'approved' }).eq('id', id);
+    }
+    setBusy(false);
+    toast(`Case ${caseNumber} created from transcript`, { tone: 'success' });
+    router.push({ pathname: '/case/[id]', params: { id: cid } });
+  };
+
   return (
     <ScrollScreen>
       <Header title="Transcript review" subtitle="Check the Bangla transcription before using it." />
@@ -79,7 +102,10 @@ export default function TranscriptReview() {
             </Card>
           )}
 
-          {item.transcript && (
+          {item.transcript && item.status === 'approved' && (
+            <Button title="Create case from transcript" variant="secondary" icon="folder-open-outline" onPress={createCaseFromTranscript} loading={busy} />
+          )}
+          {item.transcript && item.status !== 'approved' && (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}><Button title="Approve" icon="checkmark" onPress={approve} loading={busy} /></View>
               <View style={{ flex: 1 }}><Button title="Flag" variant="outline" icon="flag-outline" onPress={flag} disabled={busy} /></View>

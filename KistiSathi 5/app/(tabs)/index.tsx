@@ -10,6 +10,8 @@ import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower, borro
 import { FIELD_MANAGERS, FM_HISTORY, aggregate } from '@/lib/fieldData';
 import { fmOccupationStats } from '@/lib/occupationData';
 import { ScrollScreen, Card, Stat, ListRow, Badge, Avatar, ProgressBar, EmptyState, FadeIn, CountUp, Pulse } from '@/components/UI';
+import { OnboardingTour } from '@/components/Onboarding';
+import { useSettings } from '@/lib/settings';
 import { AreaChart, BarChart, DonutChart, DonutLegend } from '@/components/charts';
 
 type DashData = {
@@ -19,8 +21,14 @@ type DashData = {
 
 export default function Dashboard() {
   const { profile, session } = useAuth();
+  const { onboarded, set } = useSettings();
+  const [showTour, setShowTour] = useState(false);
   const role = profile?.role ?? 'borrower';
   const [data, setData] = useState<DashData>({});
+
+  useEffect(() => {
+    if (session && !onboarded) setShowTour(true);
+  }, [session, onboarded]);
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -53,11 +61,13 @@ export default function Dashboard() {
       <HeaderRow role={role} name={profile?.full_name} />
 
       {role === 'borrower' ? <BorrowerDash data={data} /> : <StaffDash role={role} data={data} openCases={openCases} profileName={profile?.full_name} />}
+      <OnboardingTour visible={showTour} onDone={() => { setShowTour(false); set({ onboarded: true }); }} />
     </ScrollScreen>
   );
 }
 
 function HeaderRow({ role, name }: { role: string; name?: string | null }) {
+  const { t } = useSettings();
   const firstName = (name ?? 'there').split(' ')[0];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -66,10 +76,10 @@ function HeaderRow({ role, name }: { role: string; name?: string | null }) {
         <View>
           <Text style={{ color: theme.colors.muted, fontSize: 12, fontWeight: '600' }}>Assalamu alaikum,</Text>
           <Text style={{ fontSize: 19, fontWeight: '800', color: theme.colors.forest }}>{firstName}</Text>
-          <Text style={{ color: theme.colors.green, fontSize: 11, fontWeight: '700' }}>{roleLabels[role as keyof typeof roleLabels]}</Text>
+          <Text style={{ color: theme.colors.green, fontSize: 11, fontWeight: '700' }}>{t(roleLabels[role as keyof typeof roleLabels])}</Text>
         </View>
       </View>
-      <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1, position: 'relative' })}>
+      <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1, position: 'relative' })}>
         <Ionicons name="notifications-outline" size={20} color={theme.colors.forest} />
         <View style={{ position: 'absolute', top: 8, right: 9 }}>
           <Pulse color={theme.colors.danger} size={9} />
@@ -136,6 +146,19 @@ function BorrowerDash({ data }: { data: DashData }) {
         </View>
       </View>
 
+      <FadeIn delay={160}>
+      <Card>
+        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Money tools</Text>
+        <View style={{ gap: 2 }}>
+          <ToolRow icon="calendar-outline" tint={theme.colors.orange} title="EMI calendar" sub="Schedule & pay instalments" onPress={() => router.push('/emi-calendar')} />
+          <ToolRow icon="calculator-outline" tint={theme.colors.info} title="Eligibility check" sub="Indicative borrowing limit" onPress={() => router.push('/eligibility')} />
+          <ToolRow icon="document-text-outline" tint={theme.colors.green} title="Documents" sub="KYC checklist & uploads" onPress={() => router.push('/documents')} />
+          <ToolRow icon="school-outline" tint={theme.colors.green2} title="Money lessons" sub="Financial literacy modules" onPress={() => router.push('/learn')} />
+          <ToolRow icon="gift-outline" tint={theme.colors.danger} title="Referrals & family" sub="Invite neighbours, link family" onPress={() => router.push('/referrals')} />
+        </View>
+      </Card>
+      </FadeIn>
+
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Recent cases</Text>
@@ -163,8 +186,8 @@ function StaffDash({ role, data, openCases, profileName }: { role: string; data:
   const paidTotal = data.paidTotal ?? 0;
   const recent = cases.slice(0, 3);
   const actions = role === 'branch_manager'
-    ? [['people-circle-outline', 'Field team', '/field-managers', theme.colors.green], ['trending-up-outline', 'Performance', '/performance', theme.colors.info], ['analytics-outline', 'Forecast', '/forecast', theme.colors.orange], ['pie-chart-outline', 'Occupations', '/branch-occupation', theme.colors.green2], ['bar-chart-outline', 'Reports', '/reports', theme.colors.info], ['chatbubble-ellipses-outline', 'Complaints', '/complaints', theme.colors.danger], ['notifications-outline', 'Alerts', '/notifications', theme.colors.orange], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const
-    : [['people-outline', 'Borrowers', '/borrowers', theme.colors.green], ['add-circle-outline', 'New case', '/cases', theme.colors.orange], ['mic-outline', 'Voice AI', '/voice', theme.colors.info], ['pie-chart-outline', 'Occupations', '/my-occupation', theme.colors.info], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const;
+    ? [['people-circle-outline', 'Field team', '/field-managers', theme.colors.green], ['trending-up-outline', 'Performance', '/performance', theme.colors.info], ['analytics-outline', 'Forecast', '/forecast', theme.colors.orange], ['pie-chart-outline', 'Occupations', '/branch-occupation', theme.colors.green2], ['warning-outline', 'At-risk', '/risk', theme.colors.danger], ['people-outline', 'Groups', '/groups', theme.colors.green], ['grid-outline', 'Workload', '/workload', theme.colors.info], ['checkmark-done-outline', 'Approvals', '/approvals', theme.colors.orange], ['bar-chart-outline', 'Reports', '/reports', theme.colors.info], ['chatbubble-ellipses-outline', 'Complaints', '/complaints', theme.colors.danger], ['notifications-outline', 'Alerts', '/notifications', theme.colors.orange], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const
+    : [['people-outline', 'Borrowers', '/borrowers', theme.colors.green], ['add-circle-outline', 'New case', '/cases', theme.colors.orange], ['mic-outline', 'Voice AI', '/voice', theme.colors.info], ['map-outline', 'Visits', '/field-visits', theme.colors.green2], ['cloud-offline-outline', 'Sync', '/offline-sync', theme.colors.info], ['pie-chart-outline', 'Occupations', '/my-occupation', theme.colors.info], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const;
 
   return (
     <View style={{ gap: 14 }}>
@@ -321,6 +344,21 @@ function FMOccupationCard({ profileName }: { profileName?: string | null }) {
       <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{fm?.name} · {total} assigned borrowers</Text>
     </Card>
     </FadeIn>
+  );
+}
+
+function ToolRow({ icon, tint, title, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; tint: string; title: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: tint + '14', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={18} color={tint} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 14 }}>{title}</Text>
+        <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{sub}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={theme.colors.muted} />
+    </Pressable>
   );
 }
 
