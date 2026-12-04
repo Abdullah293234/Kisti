@@ -50,6 +50,7 @@ export const statusTones: Record<string, { bg: string; fg: string; label: string
   resolved: { bg: theme.colors.mint, fg: theme.colors.green, label: 'Resolved' },
   received: { bg: theme.colors.infoSoft, fg: theme.colors.info, label: 'Received' },
   overdue: { bg: theme.colors.dangerSoft, fg: theme.colors.danger, label: 'Overdue' },
+  failed: { bg: theme.colors.dangerSoft, fg: theme.colors.danger, label: 'Failed' },
   closed: { bg: '#EEF1EF', fg: theme.colors.muted, label: 'Closed' }
 };
 

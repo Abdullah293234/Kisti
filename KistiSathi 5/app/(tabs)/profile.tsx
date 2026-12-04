@@ -6,11 +6,13 @@ import { useAuth } from '@/lib/auth';
 import { roleLabels } from '@/lib/navigation';
 import { theme } from '@/lib/theme';
 import { useSettings } from '@/lib/settings';
+import { useI18n } from '@/lib/i18n';
 import { ScrollScreen, Card, Button, Avatar, Divider } from '@/components/UI';
 
 export default function Profile() {
   const { profile, session, signOut } = useAuth();
-  const { dark, lang, reduceMotion, onboarded, set, t } = useSettings();
+  const { dark, lang, reduceMotion, onboarded, set } = useSettings();
+  const { t } = useI18n();
   const role = profile?.role ?? 'borrower';
 
   const menu = [

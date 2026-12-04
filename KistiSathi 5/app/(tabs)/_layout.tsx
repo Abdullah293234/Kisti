@@ -4,13 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { roleNavigation } from '@/lib/navigation';
 import { theme } from '@/lib/theme';
-import { useSettings } from '@/lib/settings';
+import { useI18n } from '@/lib/i18n';
 
 const routeNames = ['index', 'cases', 'borrowers', 'loan', 'passbook', 'reports', 'complaints', 'voice', 'profile', 'notifications', 'help', 'policy'];
 
 export default function TabsLayout() {
   const { profile } = useAuth();
-  const { t } = useSettings();
+  const { t } = useI18n();
   const role = profile?.role ?? 'borrower';
   const items = roleNavigation[role];
   return (

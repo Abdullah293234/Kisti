@@ -16,12 +16,12 @@ const seed: Record<string, Row[]> = {
     { id: 'demo-branch', full_name: 'Tanvir Hasan', phone: '01711000003', role: 'branch_manager', branch_id: 'branch-01' }
   ],
   borrowers: [
-    { id: 'borrower-01', profile_id: 'demo-user', full_name: 'Rahim Uddin', phone: '01711000001', borrower_code: 'KS-1001', branch_id: 'branch-01', village: 'Konabari, Gazipur' },
-    { id: 'borrower-02', profile_id: null, full_name: 'Sharmin Khatun', phone: '01822000002', borrower_code: 'KS-1002', branch_id: 'branch-01', village: 'Tongi, Gazipur' },
-    { id: 'borrower-03', profile_id: null, full_name: 'Jamal Hossain', phone: '01933000003', borrower_code: 'KS-1003', branch_id: 'branch-01', village: 'Sreepur, Gazipur' },
-    { id: 'borrower-04', profile_id: null, full_name: 'Fatema Begum', phone: '01644000004', borrower_code: 'KS-1004', branch_id: 'branch-02', village: 'Narayanganj Sadar' },
-    { id: 'borrower-05', profile_id: null, full_name: 'Karim Mia', phone: '01555000005', borrower_code: 'KS-1005', branch_id: 'branch-02', village: 'Sonargaon, Narayanganj' },
-    { id: 'borrower-06', profile_id: null, full_name: 'Ayesha Siddika', phone: '01466000006', borrower_code: 'KS-1006', branch_id: 'branch-01', village: 'Kaliganj, Gazipur' }
+    { id: 'borrower-01', profile_id: 'demo-user', full_name: 'Rahim Uddin', phone: '01711000001', borrower_code: 'KS-1001', branch_id: 'branch-01', fm_id: 'fm-01', village: 'Konabari, Gazipur' },
+    { id: 'borrower-02', profile_id: null, full_name: 'Sharmin Khatun', phone: '01822000002', borrower_code: 'KS-1002', branch_id: 'branch-01', fm_id: 'fm-02', village: 'Tongi, Gazipur' },
+    { id: 'borrower-03', profile_id: null, full_name: 'Jamal Hossain', phone: '01933000003', borrower_code: 'KS-1003', branch_id: 'branch-01', fm_id: 'fm-03', village: 'Sreepur, Gazipur' },
+    { id: 'borrower-04', profile_id: null, full_name: 'Fatema Begum', phone: '01644000004', borrower_code: 'KS-1004', branch_id: 'branch-02', fm_id: 'fm-04', village: 'Narayanganj Sadar' },
+    { id: 'borrower-05', profile_id: null, full_name: 'Karim Mia', phone: '01555000005', borrower_code: 'KS-1005', branch_id: 'branch-02', fm_id: 'fm-05', village: 'Sonargaon, Narayanganj' },
+    { id: 'borrower-06', profile_id: null, full_name: 'Ayesha Siddika', phone: '01466000006', borrower_code: 'KS-1006', branch_id: 'branch-01', fm_id: 'fm-05', village: 'Kaliganj, Gazipur' }
   ],
   loans: [
     { id: 'loan-01', borrower_id: 'borrower-01', loan_number: 'KS-LN-2025-001', principal_amount: 50000, outstanding_amount: 18500, status: 'active', started_at: daysAgo(210), next_due_date: daysAgo(-18) },
@@ -32,19 +32,20 @@ const seed: Record<string, Row[]> = {
     { id: 'loan-06', borrower_id: 'borrower-06', loan_number: 'KS-LN-2025-011', principal_amount: 40000, outstanding_amount: 22100, status: 'active', started_at: daysAgo(95), next_due_date: daysAgo(-12) }
   ],
   payments: [
-    { id: 'pay-01', borrower_id: 'borrower-01', amount: 2500, status: 'paid', paid_at: daysAgo(2), receipt_number: 'RCP-2025-1041', method: 'bKash' },
-    { id: 'pay-02', borrower_id: 'borrower-01', amount: 2500, status: 'paid', paid_at: daysAgo(32), receipt_number: 'RCP-2025-0987', method: 'Cash' },
-    { id: 'pay-03', borrower_id: 'borrower-01', amount: 2500, status: 'paid', paid_at: daysAgo(62), receipt_number: 'RCP-2025-0912', method: 'bKash' },
-    { id: 'pay-04', borrower_id: 'borrower-01', amount: 2500, status: 'paid', paid_at: daysAgo(92), receipt_number: 'RCP-2025-0844', method: 'Nagad' },
-    { id: 'pay-05', borrower_id: 'borrower-01', amount: 2500, status: 'pending', paid_at: null, receipt_number: null, method: 'Due' },
-    { id: 'pay-06', borrower_id: 'borrower-02', amount: 3000, status: 'paid', paid_at: daysAgo(5), receipt_number: 'RCP-2025-1055', method: 'bKash' },
-    { id: 'pay-07', borrower_id: 'borrower-02', amount: 3000, status: 'pending', paid_at: null, receipt_number: null, method: 'Due' },
-    { id: 'pay-08', borrower_id: 'borrower-03', amount: 1500, status: 'paid', paid_at: daysAgo(1), receipt_number: 'RCP-2025-1061', method: 'Cash' },
-    { id: 'pay-09', borrower_id: 'borrower-03', amount: 1500, status: 'paid', paid_at: daysAgo(31), receipt_number: 'RCP-2025-0990', method: 'bKash' },
-    { id: 'pay-10', borrower_id: 'borrower-04', amount: 3000, status: 'pending', paid_at: null, receipt_number: null, method: 'Due' },
-    { id: 'pay-11', borrower_id: 'borrower-05', amount: 2500, status: 'paid', paid_at: daysAgo(45), receipt_number: 'RCP-2025-0951', method: 'bKash' },
-    { id: 'pay-12', borrower_id: 'borrower-06', amount: 2000, status: 'paid', paid_at: daysAgo(12), receipt_number: 'RCP-2025-1020', method: 'Nagad' },
-    { id: 'pay-13', borrower_id: 'borrower-06', amount: 2000, status: 'pending', paid_at: null, receipt_number: null, method: 'Due' }
+    { id: 'pay-01', borrower_id: 'borrower-01', loan_id: 'loan-01', amount: 2500, status: 'paid', paid_at: daysAgo(2), receipt_number: 'RCP-2025-1041', txn_ref: 'TXN-DEMO-7K2P9Q', method: 'bKash', installment_no: 4 },
+    { id: 'pay-02', borrower_id: 'borrower-01', loan_id: 'loan-01', amount: 2500, status: 'paid', paid_at: daysAgo(32), receipt_number: 'RCP-2025-0987', txn_ref: 'TXN-DEMO-3M8X1R', method: 'Cash', installment_no: 3 },
+    { id: 'pay-03', borrower_id: 'borrower-01', loan_id: 'loan-01', amount: 2500, status: 'paid', paid_at: daysAgo(62), receipt_number: 'RCP-2025-0912', txn_ref: 'TXN-DEMO-9F4N6W', method: 'bKash', installment_no: 2 },
+    { id: 'pay-04', borrower_id: 'borrower-01', loan_id: 'loan-01', amount: 2500, status: 'paid', paid_at: daysAgo(92), receipt_number: 'RCP-2025-0844', txn_ref: 'TXN-DEMO-5H7J2T', method: 'Nagad', installment_no: 1 },
+    { id: 'pay-05', borrower_id: 'borrower-01', loan_id: 'loan-01', amount: 2500, status: 'pending', paid_at: null, receipt_number: null, txn_ref: null, method: 'Due', installment_no: 5 },
+    { id: 'pay-06', borrower_id: 'borrower-02', loan_id: 'loan-02', amount: 3000, status: 'paid', paid_at: daysAgo(5), receipt_number: 'RCP-2025-1055', txn_ref: 'TXN-DEMO-2Q6B8L', method: 'bKash', installment_no: 3 },
+    { id: 'pay-07', borrower_id: 'borrower-02', loan_id: 'loan-02', amount: 3000, status: 'pending', paid_at: null, receipt_number: null, txn_ref: null, method: 'Due', installment_no: 4 },
+    { id: 'pay-08', borrower_id: 'borrower-03', loan_id: 'loan-03', amount: 1500, status: 'paid', paid_at: daysAgo(1), receipt_number: 'RCP-2025-1061', txn_ref: 'TXN-DEMO-8C3V5Y', method: 'Cash', installment_no: 6 },
+    { id: 'pay-09', borrower_id: 'borrower-03', loan_id: 'loan-03', amount: 1500, status: 'paid', paid_at: daysAgo(31), receipt_number: 'RCP-2025-0990', txn_ref: 'TXN-DEMO-4D9S7K', method: 'bKash', installment_no: 5 },
+    { id: 'pay-10', borrower_id: 'borrower-04', loan_id: 'loan-04', amount: 3000, status: 'pending', paid_at: null, receipt_number: null, txn_ref: null, method: 'Due', installment_no: 2 },
+    { id: 'pay-11', borrower_id: 'borrower-05', loan_id: 'loan-05', amount: 2500, status: 'paid', paid_at: daysAgo(45), receipt_number: 'RCP-2025-0951', txn_ref: 'TXN-DEMO-6N1P4H', method: 'bKash', installment_no: 8 },
+    { id: 'pay-12', borrower_id: 'borrower-06', loan_id: 'loan-06', amount: 2000, status: 'paid', paid_at: daysAgo(12), receipt_number: 'RCP-2025-1020', txn_ref: 'TXN-DEMO-1W5R9M', method: 'Nagad', installment_no: 3 },
+    { id: 'pay-13', borrower_id: 'borrower-06', loan_id: 'loan-06', amount: 2000, status: 'pending', paid_at: null, receipt_number: null, txn_ref: null, method: 'Due', installment_no: 4 },
+    { id: 'pay-14', borrower_id: 'borrower-01', loan_id: 'loan-01', amount: 2500, status: 'failed', paid_at: null, receipt_number: null, txn_ref: 'TXN-DEMO-FAIL9Q', method: 'Rocket', installment_no: null, failed_at: daysAgo(9) }
   ],
   hardship_cases: [
     { id: 'case-1001', case_number: 'KS-HC-1001', borrower_id: 'borrower-01', created_by: 'demo-user', branch_id: 'branch-01', status: 'under_review', reason: 'Temporary income disruption', description: 'Factory work hours were reduced after a local flood. Expecting income to recover within two months.', created_at: daysAgo(4), decided_at: null, decision_note: null },
@@ -76,10 +77,10 @@ const seed: Record<string, Row[]> = {
     { id: 'cmp-03', submitted_by: 'demo-field', subject: 'Field route list outdated', description: 'Two assigned borrowers are missing from my list.', status: 'resolved', created_at: daysAgo(15) }
   ],
   notifications: [
-    { id: 'note-01', title: 'Payment received', body: 'Your instalment of ৳2,500 was recorded successfully. Receipt RCP-2025-1041.', created_at: daysAgo(2, 12), read_at: null },
-    { id: 'note-02', title: 'Case under review', body: 'Your hardship case KS-HC-1001 is now being reviewed by the branch team.', created_at: daysAgo(3, 10), read_at: daysAgo(3, 11) },
-    { id: 'note-03', title: 'Welcome to KistiSathi', body: 'Explore your loan, passbook and hardship support — everything in one place.', created_at: daysAgo(10, 9), read_at: daysAgo(9, 9) },
-    { id: 'note-04', title: 'Instalment due soon', body: 'Your next instalment of ৳2,500 is due in a few days. Pay on time to stay eligible for support.', created_at: daysAgo(1, 8), read_at: null }
+    { id: 'note-01', title: 'Payment received', title_bn: 'পেমেন্ট পাওয়া গেছে', body: 'Your instalment of ৳2,500 was recorded successfully. Receipt RCP-2025-1041.', body_bn: 'আপনার ৳২,৫০০ কিস্তি সফলভাবে রেকর্ড হয়েছে। রসিদ RCP-2025-1041।', created_at: daysAgo(2, 12), read_at: null },
+    { id: 'note-02', title: 'Case under review', title_bn: 'কেস পর্যালোচনাধীন', body: 'Your hardship case KS-HC-1001 is now being reviewed by the branch team.', body_bn: 'আপনার কষ্টের কেস KS-HC-1001 এখন শাখার দলের পর্যালোচনাধীন।', created_at: daysAgo(3, 10), read_at: daysAgo(3, 11) },
+    { id: 'note-03', title: 'Welcome to KistiSathi', title_bn: 'কিসতি সাথীতে স্বাগতম', body: 'Explore your loan, passbook and hardship support — everything in one place.', body_bn: 'আপনার ঋণ, পাসবুক ও কষ্ট সহায়তা দেখুন — সবকিছু এক জায়গায়।', created_at: daysAgo(10, 9), read_at: daysAgo(9, 9) },
+    { id: 'note-04', title: 'Instalment due soon', title_bn: 'কিস্তির মেয়াদ শীঘ্রই শেষ', body: 'Your next instalment of ৳2,500 is due in a few days. Pay on time to stay eligible for support.', body_bn: 'আপনার পরবর্তী ৳২,৫০০ কিস্তির মেয়াদ কয়েক দিনের মধ্যে শেষ। সহায়তা পেতে সময়মতো পরিশোধ করুন।', created_at: daysAgo(1, 8), read_at: null }
   ],
   transcripts: [
     { id: 'tr-01', borrower_id: 'borrower-02', case_id: 'case-1003', status: 'pending_review', audio_name: 'field-note-03.m4a', duration: '02:41', language: 'Bangla', transcript: 'ভাই, 이번 বারে mucha বন্যার কারণে ফসল নষ্ট হয়ে গেছে। আগের মতো আয় হবে না। দু-তিন মাস কষ্ট হবে, কিস্তি একটু কমানো যায় কিনা দেখবেন?', created_at: daysAgo(1, 9) }

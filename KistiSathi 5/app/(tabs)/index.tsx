@@ -9,9 +9,10 @@ import { theme, statusTone, formatMoney, formatDate } from '@/lib/theme';
 import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower, borrowerName, monthlySeries } from '@/lib/data';
 import { FIELD_MANAGERS, FM_HISTORY, aggregate } from '@/lib/fieldData';
 import { fmOccupationStats } from '@/lib/occupationData';
-import { ScrollScreen, Card, Stat, ListRow, Badge, Avatar, ProgressBar, EmptyState, FadeIn, CountUp, Pulse } from '@/components/UI';
+import { ScrollScreen, Card, Stat, ListRow, Badge, Avatar, ProgressBar, EmptyState, FadeIn, CountUp, Pulse, Button } from '@/components/UI';
 import { OnboardingTour } from '@/components/Onboarding';
 import { useSettings } from '@/lib/settings';
+import { useI18n } from '@/lib/i18n';
 import { AreaChart, BarChart, DonutChart, DonutLegend } from '@/components/charts';
 
 type DashData = {
@@ -67,7 +68,7 @@ export default function Dashboard() {
 }
 
 function HeaderRow({ role, name }: { role: string; name?: string | null }) {
-  const { t } = useSettings();
+  const { t } = useI18n();
   const firstName = (name ?? 'there').split(' ')[0];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -90,6 +91,7 @@ function HeaderRow({ role, name }: { role: string; name?: string | null }) {
 }
 
 function BorrowerDash({ data }: { data: DashData }) {
+  const { t } = useI18n();
   const { loan, payments = [], cases = [], paidTotal = 0, borrower } = data;
   const outstanding = Number(loan?.outstanding_amount ?? 0);
   const principal = Number(loan?.principal_amount ?? 0);
@@ -105,66 +107,91 @@ function BorrowerDash({ data }: { data: DashData }) {
       <Card style={{ backgroundColor: theme.colors.forest, borderColor: theme.colors.forest, gap: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View>
-            <Text style={{ color: theme.colors.mint, fontSize: 12, fontWeight: '700' }}>OUTSTANDING BALANCE</Text>
+            <Text style={{ color: theme.colors.mint, fontSize: 12, fontWeight: '700' }}>{t('OUTSTANDING BALANCE')}</Text>
             <CountUp value={outstanding} format={n => formatMoney(Math.round(n))} style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 4 }} />
           </View>
           <View style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center' }}>
             <CountUp value={pct} format={n => `${Math.round(n)}%`} duration={1100} style={{ color: theme.colors.yellow, fontSize: 18, fontWeight: '900' }} />
-            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: '600' }}>REPAID</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: '600' }}>{t('REPAID')}</Text>
           </View>
         </View>
         <ProgressBar value={paid} max={principal} color={theme.colors.yellow} height={8} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>Paid: {formatMoney(paidTotal)}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>Principal: {formatMoney(principal)}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>{t('Paid:')} {formatMoney(paidTotal)}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>{t('Principal:')} {formatMoney(principal)}</Text>
         </View>
       </Card>
       </FadeIn>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Stat label="Next instalment" value={nextPending ? formatMoney(nextPending.amount) : '—'} hint={daysLeft !== null ? (daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : daysLeft === 0 ? 'Due today' : `Due in ${daysLeft}d`) : undefined} tone="orange" icon="calendar-outline" /></View>
-        <View style={{ flex: 1 }}><Stat label="My cases" value={String(cases.length)} hint="Hardship requests" tone="blue" icon="folder-open-outline" /></View>
+        <View style={{ flex: 1 }}><Stat label={t('Next instalment')} value={nextPending ? formatMoney(nextPending.amount) : '—'} hint={daysLeft !== null ? (daysLeft < 0 ? `${Math.abs(daysLeft)}${t('days')} ${t('overdue')}` : daysLeft === 0 ? t('Due today') : `${t('Due in')} ${daysLeft}${t('days')}`) : undefined} tone="orange" icon="calendar-outline" /></View>
+        <View style={{ flex: 1 }}><Stat label={t('My cases')} value={String(cases.length)} hint={t('Hardship requests')} tone="blue" icon="folder-open-outline" /></View>
       </View>
 
       <FadeIn delay={120}>
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Payment trend</Text>
-          <Text style={{ color: theme.colors.muted, fontSize: 11, fontWeight: '600' }}>Last 6 months</Text>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Payment trend')}</Text>
+          <Text style={{ color: theme.colors.muted, fontSize: 11, fontWeight: '600' }}>{t('Last 6 months')}</Text>
         </View>
         <PaymentTrend payments={payments} />
       </Card>
       </FadeIn>
 
       <View style={{ gap: 4 }}>
-        <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Quick actions</Text>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>{t('Quick actions')}</Text>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <QuickAction icon="wallet-outline" label="Loan" tint={theme.colors.green} onPress={() => router.push('/loan')} />
-          <QuickAction icon="book-outline" label="Passbook" tint={theme.colors.info} onPress={() => router.push('/passbook')} />
-          <QuickAction icon="folder-open-outline" label="My cases" tint={theme.colors.orange} onPress={() => router.push('/cases')} />
-          <QuickAction icon="chatbubble-ellipses-outline" label="Support" tint={theme.colors.danger} onPress={() => router.push('/complaints')} />
+          <QuickAction icon="wallet-outline" label={t('Loan')} tint={theme.colors.green} onPress={() => router.push('/loan')} />
+          <QuickAction icon="book-outline" label={t('Passbook')} tint={theme.colors.info} onPress={() => router.push('/passbook')} />
+          <QuickAction icon="folder-open-outline" label={t('My cases')} tint={theme.colors.orange} onPress={() => router.push('/cases')} />
+          <QuickAction icon="chatbubble-ellipses-outline" label={t('Support')} tint={theme.colors.danger} onPress={() => router.push('/complaints')} />
         </View>
       </View>
 
       <FadeIn delay={160}>
       <Card>
-        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Money tools</Text>
+        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Money tools')}</Text>
         <View style={{ gap: 2 }}>
-          <ToolRow icon="calendar-outline" tint={theme.colors.orange} title="EMI calendar" sub="Schedule & pay instalments" onPress={() => router.push('/emi-calendar')} />
-          <ToolRow icon="calculator-outline" tint={theme.colors.info} title="Eligibility check" sub="Indicative borrowing limit" onPress={() => router.push('/eligibility')} />
-          <ToolRow icon="document-text-outline" tint={theme.colors.green} title="Documents" sub="KYC checklist & uploads" onPress={() => router.push('/documents')} />
-          <ToolRow icon="school-outline" tint={theme.colors.green2} title="Money lessons" sub="Financial literacy modules" onPress={() => router.push('/learn')} />
-          <ToolRow icon="gift-outline" tint={theme.colors.danger} title="Referrals & family" sub="Invite neighbours, link family" onPress={() => router.push('/referrals')} />
+          <ToolRow icon="calendar-outline" tint={theme.colors.orange} title={t('EMI calendar')} sub={t('Schedule & pay instalments')} onPress={() => router.push('/emi-calendar')} />
+          <ToolRow icon="calculator-outline" tint={theme.colors.info} title={t('Eligibility check')} sub={t('Indicative borrowing limit')} onPress={() => router.push('/eligibility')} />
+          <ToolRow icon="document-text-outline" tint={theme.colors.green} title={t('Documents')} sub={t('KYC checklist & uploads')} onPress={() => router.push('/documents')} />
+          <ToolRow icon="school-outline" tint={theme.colors.green2} title={t('Money lessons')} sub={t('Financial literacy modules')} onPress={() => router.push('/learn')} />
+          <ToolRow icon="gift-outline" tint={theme.colors.danger} title={t('Referrals & family')} sub={t('Invite neighbours, link family')} onPress={() => router.push('/referrals')} />
         </View>
       </Card>
       </FadeIn>
 
+      {nextPending && (
+        <Button title={`${t('Pay installment')} — ${formatMoney(nextPending.amount)}`} icon="phone-portrait-outline" onPress={() => router.push('/pay')} />
+      )}
+
+      {payments.filter(p => p.status === 'paid').length > 0 && (
+        <FadeIn delay={200}>
+        <Card>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Recent payments')}</Text>
+            <Pressable onPress={() => router.push('/passbook')}><Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 12 }}>{t('View all payments')}</Text></Pressable>
+          </View>
+          {payments.filter(p => p.status === 'paid').slice(0, 4).map(p => (
+            <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
+              <Ionicons name={p.method === 'Cash' ? 'cash-outline' : 'phone-portrait-outline'} size={17} color={theme.colors.green} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 13 }}>{formatMoney(p.amount)} · {p.method ?? '—'}</Text>
+                <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{p.receipt_number ?? ''} · {formatDate(p.paid_at)}</Text>
+              </View>
+              <Badge status="paid" />
+            </View>
+          ))}
+        </Card>
+        </FadeIn>
+      )}
+
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Recent cases</Text>
-          <Pressable onPress={() => router.push('/cases')}><Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 13 }}>See all</Text></Pressable>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>{t('Recent cases')}</Text>
+          <Pressable onPress={() => router.push('/cases')}><Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 13 }}>{t('See all')}</Text></Pressable>
         </View>
-        {cases.length === 0 ? <Card><EmptyState icon="folder-open-outline" title="No cases yet" subtitle="Submit a hardship request if you need support." /></Card> :
+        {cases.length === 0 ? <Card><EmptyState icon="folder-open-outline" title={t('No cases yet')} subtitle={t('Submit a hardship request if you need support.')} /></Card> :
           cases.slice(0, 3).map(c => <CaseRow key={c.id} c={c} />)}
       </View>
     </View>
@@ -264,6 +291,7 @@ function StaffDash({ role, data, openCases, profileName }: { role: string; data:
       </View>
 
       {role === 'field_manager' && <FMOccupationCard profileName={profileName} />}
+      {role === 'field_manager' && <FMPaymentActivity profileName={profileName} />}
 
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -379,5 +407,44 @@ export function QuickAction({ icon, label, tint, onPress }: { icon: keyof typeof
       </View>
       <Text style={{ fontSize: 11, fontWeight: '700', color: theme.colors.text, textAlign: 'center' }}>{label}</Text>
     </Pressable>
+  );
+}
+
+function FMPaymentActivity({ profileName }: { profileName?: string | null }) {
+  const { t } = useI18n();
+  const [rows, setRows] = useState<any[]>([]);
+  const fmId = FIELD_MANAGERS.find(f => f.name === profileName)?.id;
+  useEffect(() => {
+    if (!fmId) return;
+    (async () => {
+      const { data: bs } = await supabase.from('borrowers').select('*').eq('fm_id', fmId);
+      const ids = (bs ?? []).map((b: any) => b.id);
+      if (!ids.length) { setRows([]); return; }
+      const { data: pays } = await supabase.from('payments').select('*').in('borrower_id', ids).order('paid_at', { ascending: false });
+      const nameOf = (bid: string) => (bs ?? []).find((b: any) => b.id === bid)?.full_name ?? bid;
+      const codeOf = (bid: string) => (bs ?? []).find((b: any) => b.id === bid)?.borrower_code ?? '';
+      setRows((pays ?? []).slice(0, 6).map((p: any) => ({ ...p, _name: nameOf(p.borrower_id), _code: codeOf(p.borrower_id) })));
+    })();
+  }, [fmId]);
+  if (!fmId) return null;
+  return (
+    <Card>
+      <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15, marginBottom: 6 }}>{t('Payment activity')}</Text>
+      <Text style={{ color: theme.colors.muted, fontSize: 11, marginBottom: 8 }}>{t('Recent payments by your assigned borrowers')}</Text>
+      {rows.length === 0 ? <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{t('No payments recorded yet.')}</Text> : rows.map(p => (
+        <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: theme.colors.border }}>
+          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: p.status === 'paid' ? theme.colors.mint : p.status === 'failed' ? theme.colors.dangerSoft : theme.colors.orangeSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={p.status === 'paid' ? 'checkmark' : p.status === 'failed' ? 'close' : 'time'} size={16} color={p.status === 'paid' ? theme.colors.green : p.status === 'failed' ? theme.colors.danger : theme.colors.orange} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 13 }}>{p._name} <Text style={{ color: theme.colors.muted, fontWeight: '500', fontSize: 11 }}>({p._code})</Text></Text>
+            <Text style={{ color: theme.colors.muted, fontSize: 11 }} numberOfLines={1}>
+              {formatMoney(p.amount)} · {p.method ?? '—'}{p.installment_no ? ` · ${t('Inst.')} ${p.installment_no}` : ''}{p.txn_ref ? ` · ${p.txn_ref}` : ''} · {formatDate(p.paid_at ?? p.failed_at ?? p.created_at)}
+            </Text>
+          </View>
+          <Badge status={p.status} />
+        </View>
+      ))}
+    </Card>
   );
 }
