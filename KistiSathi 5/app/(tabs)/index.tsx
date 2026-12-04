@@ -8,6 +8,7 @@ import { roleLabels } from '@/lib/navigation';
 import { theme, statusTone, formatMoney, formatDate } from '@/lib/theme';
 import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower, borrowerName, monthlySeries } from '@/lib/data';
 import { FIELD_MANAGERS, FM_HISTORY, aggregate } from '@/lib/fieldData';
+import { fmOccupationStats } from '@/lib/occupationData';
 import { ScrollScreen, Card, Stat, ListRow, Badge, Avatar, ProgressBar, EmptyState, FadeIn, CountUp, Pulse } from '@/components/UI';
 import { AreaChart, BarChart, DonutChart, DonutLegend } from '@/components/charts';
 
@@ -51,7 +52,7 @@ export default function Dashboard() {
     <ScrollScreen contentStyle={{ paddingBottom: 30 }}>
       <HeaderRow role={role} name={profile?.full_name} />
 
-      {role === 'borrower' ? <BorrowerDash data={data} /> : <StaffDash role={role} data={data} openCases={openCases} />}
+      {role === 'borrower' ? <BorrowerDash data={data} /> : <StaffDash role={role} data={data} openCases={openCases} profileName={profile?.full_name} />}
     </ScrollScreen>
   );
 }
@@ -156,14 +157,14 @@ function PaymentTrend({ payments }: { payments: any[] }) {
   return <AreaChart data={series.values} labels={series.labels} height={110} color={theme.colors.green} formatValue={v => formatMoney(v)} />;
 }
 
-function StaffDash({ role, data, openCases }: { role: string; data: DashData; openCases: number }) {
+function StaffDash({ role, data, openCases, profileName }: { role: string; data: DashData; openCases: number; profileName?: string | null }) {
   const cases = data.cases ?? [];
   const borrowers = data.borrowers ?? [];
   const paidTotal = data.paidTotal ?? 0;
   const recent = cases.slice(0, 3);
   const actions = role === 'branch_manager'
-    ? [['people-circle-outline', 'Field team', '/field-managers', theme.colors.green], ['trending-up-outline', 'Performance', '/performance', theme.colors.info], ['analytics-outline', 'Forecast', '/forecast', theme.colors.orange], ['bar-chart-outline', 'Reports', '/reports', theme.colors.info], ['chatbubble-ellipses-outline', 'Complaints', '/complaints', theme.colors.danger], ['notifications-outline', 'Alerts', '/notifications', theme.colors.orange], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const
-    : [['people-outline', 'Borrowers', '/borrowers', theme.colors.green], ['add-circle-outline', 'New case', '/cases', theme.colors.orange], ['mic-outline', 'Voice AI', '/voice', theme.colors.info], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const;
+    ? [['people-circle-outline', 'Field team', '/field-managers', theme.colors.green], ['trending-up-outline', 'Performance', '/performance', theme.colors.info], ['analytics-outline', 'Forecast', '/forecast', theme.colors.orange], ['pie-chart-outline', 'Occupations', '/branch-occupation', theme.colors.green2], ['bar-chart-outline', 'Reports', '/reports', theme.colors.info], ['chatbubble-ellipses-outline', 'Complaints', '/complaints', theme.colors.danger], ['notifications-outline', 'Alerts', '/notifications', theme.colors.orange], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const
+    : [['people-outline', 'Borrowers', '/borrowers', theme.colors.green], ['add-circle-outline', 'New case', '/cases', theme.colors.orange], ['mic-outline', 'Voice AI', '/voice', theme.colors.info], ['pie-chart-outline', 'Occupations', '/my-occupation', theme.colors.info], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const;
 
   return (
     <View style={{ gap: 14 }}>
@@ -239,6 +240,8 @@ function StaffDash({ role, data, openCases }: { role: string; data: DashData; op
         </View>
       </View>
 
+      {role === 'field_manager' && <FMOccupationCard profileName={profileName} />}
+
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Latest cases</Text>
@@ -287,6 +290,36 @@ export function CaseRow({ c, showBorrower }: { c: any; showBorrower?: boolean })
       right={<Badge status={c.status} />}
       onPress={() => router.push({ pathname: '/case/[id]', params: { id: c.id } })}
     />
+    </FadeIn>
+  );
+}
+
+function FMOccupationCard({ profileName }: { profileName?: string | null }) {
+  const fmId = FIELD_MANAGERS.find(f => f.name === profileName)?.id ?? 'fm-01';
+  const fm = FIELD_MANAGERS.find(f => f.id === fmId);
+  const stats = fmOccupationStats(fmId);
+  const total = stats.reduce((s, x) => s + x.count, 0) || 1;
+  const top = stats.slice(0, 3);
+  return (
+    <FadeIn delay={200}>
+    <Card onPress={() => router.push('/my-occupation')}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>My borrowers by occupation</Text>
+        <Ionicons name="chevron-forward" size={17} color={theme.colors.muted} />
+      </View>
+      {top.map(s => (
+        <View key={s.occupation.key} style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: theme.colors.text }}>{s.occupation.label}</Text>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: s.occupation.color }}>{s.count} · {s.pct}%</Text>
+          </View>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.mintDeep, overflow: 'hidden' }}>
+            <View style={{ width: `${(s.count / total) * 100}%`, height: '100%', backgroundColor: s.occupation.color, borderRadius: 3 }} />
+          </View>
+        </View>
+      ))}
+      <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{fm?.name} · {total} assigned borrowers</Text>
+    </Card>
     </FadeIn>
   );
 }

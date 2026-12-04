@@ -345,3 +345,53 @@ export function ForecastChart({
     </View>
   );
 }
+
+// ---------- Stacked bar chart ----------
+// rows: one bar per category; segments: {key,label,color,value}
+export function StackedBarChart({
+  rows, height = 190, formatValue = (v: number) => String(v)
+}: {
+  rows: { label: string; sublabel?: string; total: number; segments: { key: string; label: string; color: string; value: number }[] }[];
+  height?: number; formatValue?: (v: number) => string;
+}) {
+  const max = Math.max(...rows.map(r => r.total), 1);
+  return (
+    <View style={{ gap: 14 }}>
+      {rows.map((r, i) => {
+        const pct = r.total / max;
+        return (
+          <AnimatedStackedRow key={i} index={i} pct={pct} height={height} row={r} formatValue={formatValue} />
+        );
+      })}
+    </View>
+  );
+}
+
+function AnimatedStackedRow({ index, pct, height, row, formatValue }: any) {
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: 1, duration: 650, delay: index * 90, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, []);
+  const w = anim.interpolate({ inputRange: [0, 1], outputRange: ['2%', `${Math.max(5, pct * 100)}%`] });
+  const barH = Math.max(14, height * 0.5);
+  return (
+    <View style={{ gap: 5 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: theme.colors.text }} numberOfLines={1}>{row.label}</Text>
+          {!!row.sublabel && <Text style={{ fontSize: 10, color: theme.colors.muted }}>{row.sublabel}</Text>}
+        </View>
+        <Text style={{ fontSize: 13, fontWeight: '800', color: theme.colors.forest }}>{formatValue(row.total)}</Text>
+      </View>
+      <View style={{ height: barH, borderRadius: 8, backgroundColor: theme.colors.mintDeep, overflow: 'hidden' }}>
+        <Animated.View style={{ flexDirection: 'row', height: '100%', width: w, borderRadius: 8, overflow: 'hidden' }}>
+          {row.segments.filter((s: any) => s.value > 0).map((s: any, j: number) => (
+            <View key={s.key} style={{ flex: s.value, backgroundColor: s.color, justifyContent: 'center', alignItems: 'center', minWidth: s.value / row.total * 100 > 8 ? undefined : 0 }}>
+              {s.value / row.total > 0.09 && <Text style={{ color: '#fff', fontSize: 9, fontWeight: '800' }}>{s.value}</Text>}
+            </View>
+          ))}
+        </Animated.View>
+      </View>
+    </View>
+  );
+}

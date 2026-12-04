@@ -110,3 +110,33 @@ Profile images are initials-based avatars tinted per manager — swap `Avatar` u
 ### Charts — `components/charts.tsx`
 
 Added `HBarChart` (animated horizontal comparison bars), `GroupedBarChart` (target vs actual pairs with legend) and `ForecastChart` (solid history line, dashed forecast, uncertainty band polygon, transition marker). Existing `AreaChart`, `BarChart`, `DonutChart`, `Sparkline`, `FadeIn`, `CountUp`, `Pulse` are reused throughout.
+
+## Occupation analytics features (demo)
+
+Frontend-only occupation analytics for Field Managers and the Branch Manager, backed entirely by mock data — no backend, API or database is involved.
+
+### New screens
+
+| Route | Audience | Purpose |
+|---|---|---|
+| `/my-occupation` | Field Manager | "My borrowers by occupation" — donut, horizontal bar chart, summary cards, occupation selector with borrower search and list, limited to the logged-in FM's assigned borrowers |
+| `/branch-occupation` | Branch Manager | "Branch borrower occupation analytics" — FM + occupation filters, donut (total in center), horizontal bar chart, occupation-by-FM stacked bar chart, computed insights, empty states |
+
+Entry points: Field Manager dashboard → "My borrowers by occupation" quick action and the occupation preview card; Branch Manager dashboard → "Occupation analytics" quick action.
+
+### Mock data — `lib/occupationData.ts`
+
+- `OCCUPATIONS` — 8 editable categories (Farmer, Fisherman, Small Business Owner, Day Laborer, Garment Worker, Service Holder, Homemaker, Other), each with a stable color shared across all charts
+- `FM_BORROWERS` — fictional Bangladeshi borrowers (name, phone, occupation, assigned FM ID) assigned to the 5 field managers from `lib/fieldData.ts`
+- `fmOccupationStats`, `branchOccupationStats`, `occupationInsights` — derived stats and insights
+
+### Calculations
+
+- `Percentage = (Borrowers in an occupation / Total borrowers) × 100` — computed dynamically, never hardcoded
+- FM screen counts only that manager's assigned borrowers; BM screen aggregates all FMs in the branch
+- The stacked bar chart shows one bar per field manager with segments per occupation, using the same occupation colors as the donut and bar charts
+- Insights (largest group, notable shares, per-FM skews) are computed from the dataset at render time — no hardcoded claims
+
+### Charts — `components/charts.tsx`
+
+Added `StackedBarChart` (animated stacked horizontal bars with legend) alongside the existing `HBarChart`, `DonutChart` and `Sparkline` used by these screens.
