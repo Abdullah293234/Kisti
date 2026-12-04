@@ -181,10 +181,11 @@ Entry points: BM dashboard quick actions. Reports "Export CSV" now downloads a r
 ### App-wide settings (`lib/settings.tsx`)
 
 - **Dark mode** — full palette swap (`theme.colors` mutated to a dark palette, persisted to `localStorage` on web)
-- **বাংলা language toggle** — dictionary covers tab labels, role names, dashboard and profile strings; untranslated screens fall back to English
+- **বাংলা language system** — `lib/i18n.tsx` provides a centralized `useI18n()` hook with a ~350-key Bangla dictionary. It is **role-gated**: the Borrower role defaults to Bangla (English switchable in Profile → Preferences) while Branch Manager and Field Manager interfaces always render English. The preference persists in `localStorage` (`kisti-settings`), so it survives refresh. Every borrower-facing screen — login, dashboard, loan, passbook, payment wizard, receipt, EMI calendar, eligibility, documents, money lessons, referrals, cases, case detail, notifications, complaints, help, policy and profile — renders through `t()`; data-driven content carries `*_bn` fields (`reason_bn`, `description_bn`, `note_bn`, `title_bn`, `body_bn`, `label_bn`) picked by language. Status badges translate via the same dictionary.
 - **Reduce motion** — disables FadeIn/Pulse animations via `motionFlags`
 - **Onboarding tour** — 4-slide welcome modal on first login per device, replayable from Profile → Preferences
 - **Accessibility** — `accessibilityRole`/`accessibilityLabel` on Button, Chip and ListRow
+- **Logo presentation** — the untouched `assets/images/logo.png` is shown via `LogoBadge` (mint-tinted rounded container with shadow) on the role-selection and login screens so it reads as a brand mark, not a banner
 
 ### Mock data — `lib/featureData.ts`
 

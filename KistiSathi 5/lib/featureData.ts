@@ -183,46 +183,60 @@ export function checkEligibility(input: { monthlyIncome: number; dependents: num
   const eligible = Math.max(0, Math.round(((base - depDeduction - loanBurden) * histFactor) / 1000) * 1000);
   const score = Math.min(100, Math.round(40 + histFactor * 35 + (input.occupation === 'farmer' || input.occupation === 'business' ? 10 : 0) - input.existingLoans * 8 - input.dependents * 3));
   const grade = score >= 75 ? 'Strong' : score >= 55 ? 'Moderate' : score >= 35 ? 'Developing' : 'Limited';
-  return { eligible, score: Math.max(5, score), grade, notes: [
+  const notes = [
     histFactor === 1 ? 'Good repayment history supports a higher limit.' : histFactor === 0.75 ? 'Fair history — limit adjusted conservatively.' : 'Limited history reduces eligible amount.',
     input.existingLoans > 0 ? `${input.existingLoans} existing loan(s) reduce affordable capacity.` : 'No existing loans — full capacity considered.',
     'Illustrative estimate only — final approval requires branch verification.'
-  ]};
+  ];
+  const notes_bn = [
+    histFactor === 1 ? 'ভালো পরিশোধের ইতিহাস বেশি ঋণসীমা সমর্থন করে।' : histFactor === 0.75 ? 'মোটামুটি ইতিহাস — সীমা সতর্কতার সাথে সমন্বয় করা হয়েছে।' : 'সীমিত ইতিহাসে যোগ্য পরিমাণ কমে যায়।',
+    input.existingLoans > 0 ? `${input.existingLoans}টি বিদ্যমান ঋণ পরিশোধযোগ্যতা কমায়।` : 'কোনো বিদ্যমান ঋণ নেই — পূর্ণ ক্ষমতা বিবেচিত।',
+    'শুধুমাত্র নমুনা অনুমান — চূড়ান্ত অনুমোদনে শাখা যাচাই প্রয়োজন।'
+  ];
+  const grade_bn: Record<string, string> = { Strong: 'শক্তিশালী', Moderate: 'মাঝারি', Developing: 'উন্নয়নশীল', Limited: 'সীমিত' };
+  return { eligible, score: Math.max(5, score), grade, grade_bn: grade_bn[grade], notes, notes_bn };
 }
 
 // ---------- Documents checklist ----------
 export const DOC_ITEMS = [
-  { key: 'nid', label: 'National ID (NID) card', required: true },
-  { key: 'photo', label: 'Passport-size photo', required: true },
-  { key: 'income', label: 'Income proof (trade license / salary slip)', required: true },
-  { key: 'bank', label: 'Bank statement (last 3 months)', required: false },
-  { key: 'guarantor', label: 'Guarantor ID & photo', required: false },
-  { key: 'land', label: 'Land/tenure document (farmers)', required: false }
+  { key: 'nid', label: 'National ID (NID) card', label_bn: 'জাতীয় পরিচয়পত্র (NID) কার্ড', required: true },
+  { key: 'photo', label: 'Passport-size photo', label_bn: 'পাসপোর্ট সাইজের ছবি', required: true },
+  { key: 'income', label: 'Income proof (trade license / salary slip)', label_bn: 'আয়ের প্রমাণ (ট্রেড লাইসেন্স / বেতন স্লিপ)', required: true },
+  { key: 'bank', label: 'Bank statement (last 3 months)', label_bn: 'ব্যাংক স্টেটমেন্ট (শেষ ৩ মাস)', required: false },
+  { key: 'guarantor', label: 'Guarantor ID & photo', label_bn: 'জামিনদারের আইডি ও ছবি', required: false },
+  { key: 'land', label: 'Land/tenure document (farmers)', label_bn: 'জমি/দখলের দলিল (কৃষকদের জন্য)', required: false }
 ];
 
 // ---------- Referrals & family ----------
 export const FAMILY_MEMBERS = [
-  { id: 'fam-1', name: 'Sharmin Khatun', relation: 'Spouse', linked: true },
-  { id: 'fam-2', name: 'Jamal Hossain', relation: 'Brother', linked: true },
-  { id: 'fam-3', name: 'Fatema Begum', relation: 'Mother', linked: false }
+  { id: 'fam-1', name: 'Sharmin Khatun', relation: 'Spouse', relation_bn: 'স্বামী/স্ত্রী', linked: true },
+  { id: 'fam-2', name: 'Jamal Hossain', relation: 'Brother', relation_bn: 'ভাই', linked: true },
+  { id: 'fam-3', name: 'Fatema Begum', relation: 'Mother', relation_bn: 'মা', linked: false }
 ];
 
 export const REFERRAL_CODE = 'KS-REF-7291';
 
 // ---------- Financial literacy ----------
 export const LITERACY_MODULES = [
-  { id: 'lit-1', title: 'Understanding your EMI', minutes: 4, icon: 'calculator-outline', color: '#08764F',
-    body: ['Your EMI (Equated Monthly Instalment) is a fixed amount you pay every month until the loan is fully repaid.', 'It has two parts: principal (the amount you borrowed) and interest (the cost of borrowing). Early payments contain more interest; later payments contain more principal.', 'Always check the amortisation schedule in your passbook to see how much of each payment reduces your outstanding balance.'] },
-  { id: 'lit-2', title: 'Why pay on time?', minutes: 3, icon: 'alarm-outline', color: '#F39A32',
-    body: ['On-time payments keep your account in good standing and maintain your eligibility for future loans and hardship support.', 'Missed payments may add late fees and could affect your credit history with KistiSathi.', 'Set a reminder 2-3 days before your due date. If you expect difficulty, contact your field manager early — help options exist.'] },
-  { id: 'lit-3', title: 'Saving for lean months', minutes: 5, icon: 'piggy-bank-outline', color: '#2F6FED',
-    body: ['Even a small weekly savings habit creates a buffer for seasons when income drops (e.g., between harvests).', 'Try the 50/30/20 rule of thumb: 50% needs, 30% wants, 20% savings or debt repayment.', 'Keep emergency savings separate from your repayment money so you never miss an instalment.'] },
-  { id: 'lit-4', title: 'Reading your passbook', minutes: 4, icon: 'book-outline', color: '#6C4BD8',
-    body: ['Your passbook lists every payment with date, amount, method and receipt number.', 'A "pending" entry means the instalment is due but not yet paid; "paid" entries show the receipt reference.', 'If a payment is missing or wrong, raise a complaint from the Support screen with the receipt number.'] },
-  { id: 'lit-5', title: 'Hardship support explained', minutes: 3, icon: 'heart-outline', color: '#B64242',
-    body: ['KistiSathi offers restructuring support when borrowers face genuine temporary hardship — illness, crop failure, job loss.', 'A hardship case is reviewed by the branch team; approval may reschedule or reduce instalments for a period.', 'Apply early, honestly, and with any supporting documents — decisions are faster with complete information.'] },
-  { id: 'lit-6', title: 'Borrowing responsibly', minutes: 5, icon: 'shield-checkmark-outline', color: '#174B3B',
-    body: ['Borrow only what you can repay from expected income — a good rule is keeping total instalments under a third of monthly income.', 'Compare the total cost (principal + interest) before signing, not just the monthly amount.', 'Avoid borrowing from multiple lenders at once; it makes repayment unpredictable and risky.'] }
+  { id: 'lit-1', title: 'Understanding your EMI', title_bn: 'আপনার কিস্তি (EMI) বোঝা', minutes: 4, icon: 'calculator-outline', color: '#08764F',
+    body: ['Your EMI (Equated Monthly Instalment) is a fixed amount you pay every month until the loan is fully repaid.', 'It has two parts: principal (the amount you borrowed) and interest (the cost of borrowing). Early payments contain more interest; later payments contain more principal.', 'Always check the amortisation schedule in your passbook to see how much of each payment reduces your outstanding balance.'],
+    body_bn: ['আপনার কিস্তি (EMI) হলো প্রতি মাসে পরিশোধের নির্দিষ্ট একটি পরিমাণ, যা ঋণ পুরোপুরি পরিশোধ না হওয়া পর্যন্ত দিতে হয়।', 'এতে দুটি অংশ আছে: আসল ঋণ (মূলধন) এবং সুদ (ঋণ নেওয়ার খরচ)। প্রথম দিকের পেমেন্টে বেশি সুদ থাকে, পরের দিকে বেশি মূলধন পরিশোধ হয়।', 'প্রতিটি পেমেন্টে কতটুকু আপনার বকেয়া কমে তা দেখতে পাসবুকের পরিশোধ সূচি দেখুন।'] },
+  { id: 'lit-2', title: 'Why pay on time?', title_bn: 'সময়মতো কেন পরিশোধ করবেন?', minutes: 3, icon: 'alarm-outline', color: '#F39A32',
+    body: ['On-time payments keep your account in good standing and maintain your eligibility for future loans and hardship support.', 'Missed payments may add late fees and could affect your credit history with KistiSathi.', 'Set a reminder 2-3 days before your due date. If you expect difficulty, contact your field manager early — help options exist.'],
+    body_bn: ['সময়মতো পেমেন্ট করলে আপনার অ্যাকাউন্ট ভালো অবস্থায় থাকে এবং ভবিষ্যতের ঋণ ও কষ্ট সহায়তার যোগ্যতা বজায় থাকে।', 'কিস্তি মিস করলে বিলম্ব ফি যোগ হতে পারে এবং কিসতি সাথীর সাথে আপনার ঋণ ইতিহাসে প্রভাব পড়তে পারে।', 'কিস্তির তারিখের ২-৩ দিন আগে রিমাইন্ডার দিন। সমস্যা আশা করলে আগে ফিল্ড ম্যানেজারের সাথে যোগাযোগ করুন — সহায়তার সুযোগ আছে।'] },
+  { id: 'lit-3', title: 'Saving for lean months', title_bn: 'কম আয়ের মাসের জন্য সঞ্চয়', minutes: 5, icon: 'piggy-bank-outline', color: '#2F6FED',
+    body: ['Even a small weekly savings habit creates a buffer for seasons when income drops (e.g., between harvests).', 'Try the 50/30/20 rule of thumb: 50% needs, 30% wants, 20% savings or debt repayment.', 'Keep emergency savings separate from your repayment money so you never miss an instalment.'],
+    body_bn: ['সাপ্তাহিক সামান্য সঞ্চয়ও আয় কমে যাওয়া সময়ের (যেমন ফসল কাটার মাঝে) জন্য সঞ্চয় তৈরি করে।', '৫০/৩০/২০ নিয়মটি ব্যবহার করুন: ৫০% প্রয়োজনীয় খরচ, ৩০% ইচ্ছার খরচ, ২০% সঞ্চয় বা ঋণ পরিশোধ।', 'জরুরি সঞ্চয় কিস্তির টাকার থেকে আলাদা রাখুন, যাতে কোনো কিস্তি মিস না হয়।'] },
+  { id: 'lit-4', title: 'Reading your passbook', title_bn: 'আপনার পাসবুক পড়া', minutes: 4, icon: 'book-outline', color: '#6C4BD8',
+    body: ['Your passbook lists every payment with date, amount, method and receipt number.', 'A "pending" entry means the instalment is due but not yet paid; "paid" entries show the receipt reference.', 'If a payment is missing or wrong, raise a complaint from the Support screen with the receipt number.'],
+    body_bn: ['আপনার পাসবুকে প্রতিটি পেমেন্ট তারিখ, পরিমাণ, মাধ্যম ও রসিদ নম্বরসহ দেখায়।', '"বাকি" এন্ট্রি মানে কিস্তি প্রদেয় কিন্তু এখনো পরিশোধ হয়নি; "পরিশোধিত" এন্ট্রিতে রসিদের রেফারেন্স থাকে।', 'কোনো পেমেন্ট মিসিং বা ভুল হলে সহায়তা স্ক্রিন থেকে রসিদ নম্বরসহ অভিযোগ করুন।'] },
+  { id: 'lit-5', title: 'Hardship support explained', title_bn: 'কষ্ট সহায়তা ব্যাখ্যা', minutes: 3, icon: 'heart-outline', color: '#B64242',
+    body: ['KistiSathi offers restructuring support when borrowers face genuine temporary hardship — illness, crop failure, job loss.', 'A hardship case is reviewed by the branch team; approval may reschedule or reduce instalments for a period.', 'Apply early, honestly, and with any supporting documents — decisions are faster with complete information.'],
+    body_bn: ['ঋণগ্রহীতা প্রকৃত অস্থায়ী কষ্টের (অসুস্থতা, ফসল নষ্ট, চাকরি হারানো) সম্মুখীন হলে কিসতি সাথী পুনর্গঠনের সহায়তা দেয়।', 'কষ্টের কেস শাখার দল পর্যালোচনা করে; অনুমোদনে কিছুদিনের জন্য কিস্তি পুনর্বিন্যাস বা কমানো হতে পারে।',
+    'আগে, সৎভাবে এবং সহায়ক নথিসহ আবেদন করুন — সম্পূর্ণ তথ্য থাকলে সিদ্ধান্ত দ্রুত হয়।'] },
+  { id: 'lit-6', title: 'Borrowing responsibly', title_bn: 'দায়িত্বশীলভাবে ঋণ নেওয়া', minutes: 5, icon: 'shield-checkmark-outline', color: '#174B3B',
+    body: ['Borrow only what you can repay from expected income — a good rule is keeping total instalments under a third of monthly income.', 'Compare the total cost (principal + interest) before signing, not just the monthly amount.', 'Avoid borrowing from multiple lenders at once; it makes repayment unpredictable and risky.'],
+    body_bn: ['শুধু এতটুকু ঋণ নিন যা প্রত্যাশিত আয় থেকে পরিশোধ করা যাবে — মোট কিস্তি মাসিক আয়ের এক-তৃতীয়াংশের নিচে রাখাই ভালো নিয়ম।', 'সই করার আগে মোট খরচ (মূলধন + সুদ) তুলনা করুন, শুধু মাসিক পরিমাণ নয়।', 'একসাথে একাধিক থেকে ঋণ নেওয়া এড়িয়ে চলুন; এতে পরিশোধ অনিশ্চিত ও ঝুঁকিপূর্ণ হয়।'] }
 ];
 
 // Occupation labels reused for eligibility dropdown

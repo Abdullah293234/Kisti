@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen, Logo } from '@/components/UI';
+import { Screen, LogoBadge } from '@/components/UI';
 import { theme } from '@/lib/theme';
 import type { AppRole } from '@/lib/types';
 
@@ -17,7 +17,7 @@ export default function RoleSelection() {
     <Screen>
       <View style={{ flex: 1, padding: 20 }}>
       <View style={styles.hero}>
-        <Logo width={170} />
+        <LogoBadge width={180} />
         <Text style={styles.sub}>Who are you signing in as?</Text>
       </View>
       <View style={{ gap: 12, marginTop: 8 }}>

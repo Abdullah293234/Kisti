@@ -4,18 +4,24 @@ import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { getBorrowerByProfile } from '@/lib/data';
-import { theme } from '@/lib/theme';
+import { theme, statusTone } from '@/lib/theme';
 import { ScrollScreen, Heading, Card, Field, Button, Chip, EmptyState, FadeIn } from '@/components/UI';
 import { DonutChart, DonutLegend } from '@/components/charts';
+import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/Toast';
 import { CaseRow } from './index';
-import { statusTone } from '@/lib/theme';
 
 const FILTERS = ['All', 'submitted', 'under_review', 'info_requested', 'approved', 'rejected'] as const;
+const STATUS_BN: Record<string, string> = {
+  submitted: 'জমা হয়েছে', under_review: 'পর্যালোচনাধীন', info_requested: 'তথ্য চাওয়া হয়েছে',
+  approved: 'অনুমোদিত', rejected: 'প্রত্যাখ্যাত'
+};
 
 export default function Cases() {
   const { profile } = useAuth();
   const { toast } = useToast();
+  const { t, lang } = useI18n();
+  const bn = lang === 'bn';
   const role = profile?.role ?? 'borrower';
   const [rows, setRows] = useState<any[]>([]);
   const [filter, setFilter] = useState<string>('All');
@@ -41,8 +47,6 @@ export default function Cases() {
       setMyBorrower(b);
       if (b) q = supabase.from('hardship_cases').select('*').eq('borrower_id', b.id).order('created_at', { ascending: false });
       else { setRows([]); return; }
-    } else if (role === 'field_manager') {
-      // Field managers see cases they created plus branch cases
     }
     const { data } = await q;
     setRows(data ?? []);
@@ -52,17 +56,17 @@ export default function Cases() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const create = async () => {
-    if (!subject.trim() || !details.trim()) { toast('Please fill in the reason and details', { tone: 'error' }); return; }
+    if (!subject.trim() || !details.trim()) { toast(t('Please fill in the reason and details'), { tone: 'error' }); return; }
     setBusy(true);
     let borrowerId: string | null = null;
     let caseBranchId = profile?.branch_id ?? null;
     if (role === 'borrower') {
       const b = myBorrower ?? await getBorrowerByProfile(profile?.id);
-      if (!b) { setBusy(false); toast('No borrower profile linked to this account', { tone: 'error' }); return; }
+      if (!b) { setBusy(false); toast(t('No borrower profile linked to this account'), { tone: 'error' }); return; }
       borrowerId = b.id; caseBranchId = b.branch_id;
     } else {
       const b = borrowers.find(x => x.id === pickedBorrower);
-      if (!b) { setBusy(false); toast('Please select the borrower this case is for', { tone: 'error' }); return; }
+      if (!b) { setBusy(false); toast(t('Please select the borrower this case is for'), { tone: 'error' }); return; }
       borrowerId = b.id; caseBranchId = b.branch_id;
     }
     const caseNumber = `KS-HC-${1000 + rows.length + Math.floor(Math.random() * 90)}`;
@@ -78,53 +82,54 @@ export default function Cases() {
       });
     }
     setBusy(false); setShowForm(false); setSubject(''); setDetails('');
-    toast('Hardship case submitted for review', { tone: 'success' });
+    toast(t('Hardship case submitted for review'), { tone: 'success' });
     await load();
   };
 
   const filtered = filter === 'All' ? rows : rows.filter(r => r.status === filter);
   const isStaff = role !== 'borrower';
+  const statusLabel = (s: string) => (bn ? STATUS_BN[s] ?? s.replace('_', ' ') : s.replace('_', ' '));
 
   return (
     <ScrollScreen>
       <Heading
-        title={role === 'branch_manager' ? 'Case queue' : 'My cases'}
-        subtitle={role === 'branch_manager' ? 'Review and decide on hardship requests.' : 'Track your hardship support requests.'}
-        action={isStaff ? <Button small title="＋ New case" onPress={() => setShowForm(s => !s)} /> : undefined}
+        title={role === 'branch_manager' ? t('Case queue') : t('My cases')}
+        subtitle={role === 'branch_manager' ? t('Review and decide on hardship requests.') : t('Track your hardship support requests.')}
+        action={isStaff ? <Button small title={t('＋ New case')} onPress={() => setShowForm(s => !s)} /> : undefined}
       />
 
       {role === 'borrower' && (
-        <Button title={showForm ? 'Close form' : '＋ New hardship case'} variant={showForm ? 'secondary' : 'primary'} icon={showForm ? 'close' : 'add'} onPress={() => setShowForm(s => !s)} />
+        <Button title={showForm ? t('Close form') : t('＋ New hardship case')} variant={showForm ? 'secondary' : 'primary'} icon={showForm ? 'close' : 'add'} onPress={() => setShowForm(s => !s)} />
       )}
 
       {showForm && (
         <Card>
-          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 16 }}>New hardship case</Text>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 16 }}>{t('New hardship case')}</Text>
           {isStaff && (
             <View style={{ gap: 8 }}>
-              <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 13 }}>Borrower</Text>
+              <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 13 }}>{t('Borrower')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {borrowers.map(b => (
                   <Chip key={b.id} label={`${b.full_name} · ${b.borrower_code}`} active={pickedBorrower === b.id} onPress={() => setPickedBorrower(b.id)} />
                 ))}
-                {borrowers.length === 0 && <Text style={{ color: theme.colors.muted, fontSize: 12 }}>Loading borrowers…</Text>}
+                {borrowers.length === 0 && <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{t('Loading borrowers…')}</Text>}
               </View>
             </View>
           )}
-          <Field label="Reason" value={subject} onChangeText={setSubject} placeholder="e.g. Temporary income disruption" icon="alert-circle-outline" />
-          <Field label="Details" value={details} onChangeText={setDetails} multiline placeholder="Explain the situation and expected duration…" />
-          <Button title={busy ? 'Submitting…' : 'Submit case'} onPress={create} loading={busy} icon="send-outline" />
+          <Field label={t('Reason')} value={subject} onChangeText={setSubject} placeholder={t('e.g. Temporary income disruption')} icon="alert-circle-outline" />
+          <Field label={t('Details')} value={details} onChangeText={setDetails} multiline placeholder={t('Explain the situation and expected duration…')} />
+          <Button title={busy ? t('Submitting…') : t('Submit case')} onPress={create} loading={busy} icon="send-outline" />
         </Card>
       )}
 
       {isStaff && rows.length > 0 && (
         <FadeIn delay={40}>
         <Card>
-          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Queue overview</Text>
+          <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Queue overview')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <DonutChart
               size={104} thickness={15}
-              centerValue={String(rows.length)} centerLabel="cases"
+              centerValue={String(rows.length)} centerLabel={t('cases')}
               segments={['submitted', 'under_review', 'info_requested', 'approved', 'rejected']
                 .map(s => ({ value: rows.filter(r => r.status === s).length, color: statusTone(s).fg, label: s }))
                 .filter(s => s.value > 0)}
@@ -138,11 +143,11 @@ export default function Cases() {
       )}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {FILTERS.map(f => <Chip key={f} label={f === 'All' ? 'All' : f.replace('_', ' ')} active={filter === f} onPress={() => setFilter(f)} />)}
+        {FILTERS.map(f => <Chip key={f} label={f === 'All' ? t('All') : statusLabel(f)} active={filter === f} onPress={() => setFilter(f)} />)}
       </View>
 
       {filtered.length === 0 ? (
-        <Card padded={false}><EmptyState icon="folder-open-outline" title="No cases found" subtitle={filter === 'All' ? 'No hardship cases yet — tap New case to create one.' : `No cases with status “${filter.replace('_', ' ')}”.`} /></Card>
+        <Card padded={false}><EmptyState icon="folder-open-outline" title={t('No cases found')} subtitle={filter === 'All' ? t('No hardship cases yet — tap New case to create one.') : `${t('No cases with status')} “${statusLabel(filter)}”.`} /></Card>
       ) : filtered.map(c => <CaseRow key={c.id} c={c} showBorrower={isStaff} />)}
     </ScrollScreen>
   );

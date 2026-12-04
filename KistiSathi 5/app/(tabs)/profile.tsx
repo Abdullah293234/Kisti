@@ -28,7 +28,7 @@ export default function Profile() {
     <ScrollScreen>
       <Card style={{ alignItems: 'center', paddingVertical: 24, gap: 10 }}>
         <Avatar name={profile?.full_name} size={72} />
-        <Text style={{ fontSize: 20, fontWeight: '800', color: theme.colors.forest }}>{profile?.full_name ?? 'Demo user'}</Text>
+        <Text style={{ fontSize: 20, fontWeight: '800', color: theme.colors.forest }}>{profile?.full_name ?? t('Demo user')}</Text>
         <Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 13 }}>{t(roleLabels[role])}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
           <View style={{ backgroundColor: theme.colors.mint, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 }}>
@@ -41,28 +41,30 @@ export default function Profile() {
       </Card>
 
       <Card>
-        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Account</Text>
+        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Account')}</Text>
         <View style={{ gap: 2 }}>
-          <Row label="Role" value={t(roleLabels[role])} />
-          <Row label="Phone" value={profile?.phone ?? '—'} />
+          <Row label={t('Role')} value={t(roleLabels[role])} />
+          <Row label={t('Phone')} value={profile?.phone ?? '—'} />
           <Row label="Email" value={session?.user.email ?? '—'} />
-          <Row label="Member since" value="Demo account" />
+          <Row label={t('Member since')} value={t('Demo account')} />
         </View>
       </Card>
 
       <Card>
-        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Preferences</Text>
+        <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Preferences')}</Text>
         <View style={{ gap: 4 }}>
-          <PrefRow icon="moon-outline" tint={theme.colors.info} label="Dark mode" sub="Easy on the eyes at night" control={<Switch value={dark} onValueChange={v => set({ dark: v })} trackColor={{ false: theme.colors.border, true: theme.colors.green }} thumbColor="#fff" />} />
-          <PrefRow icon="language-outline" tint={theme.colors.green} label="Language" sub={lang === 'bn' ? 'বাংলা —.tap to switch to English' : 'English — tap to switch to বাংলা'} control={
+          <PrefRow icon="moon-outline" tint={theme.colors.info} label={t('Dark mode')} sub={t('Easy on the eyes at night')} control={<Switch value={dark} onValueChange={v => set({ dark: v })} trackColor={{ false: theme.colors.border, true: theme.colors.green }} thumbColor="#fff" />} />
+          {role === 'borrower' && (
+          <PrefRow icon="language-outline" tint={theme.colors.green} label={t('Language')} sub={lang === 'bn' ? 'বাংলা — tap to switch to English' : 'English — tap to switch to বাংলা'} control={
             <Pressable onPress={() => set({ lang: lang === 'bn' ? 'en' : 'bn' })} style={{ backgroundColor: theme.colors.mint, borderRadius: theme.radius.pill, paddingHorizontal: 14, paddingVertical: 7 }}>
               <Text style={{ color: theme.colors.green, fontWeight: '800', fontSize: 13 }}>{lang === 'bn' ? 'EN' : 'বাং'}</Text>
             </Pressable>
           } />
-          <PrefRow icon="hand-left-outline" tint={theme.colors.orange} label="Reduce motion" sub="Minimize animations and transitions" control={<Switch value={reduceMotion} onValueChange={v => set({ reduceMotion: v })} trackColor={{ false: theme.colors.border, true: theme.colors.green }} thumbColor="#fff" />} />
-          <PrefRow icon="compass-outline" tint={theme.colors.green2} label="Replay onboarding" sub="Show the welcome tour again" control={
+          )}
+          <PrefRow icon="hand-left-outline" tint={theme.colors.orange} label={t('Reduce motion')} sub={t('Minimize animations and transitions')} control={<Switch value={reduceMotion} onValueChange={v => set({ reduceMotion: v })} trackColor={{ false: theme.colors.border, true: theme.colors.green }} thumbColor="#fff" />} />
+          <PrefRow icon="compass-outline" tint={theme.colors.green2} label={t('Replay onboarding')} sub={t('Show the welcome tour again')} control={
             <Pressable onPress={() => set({ onboarded: false })} style={{ backgroundColor: theme.colors.mint, borderRadius: theme.radius.pill, paddingHorizontal: 14, paddingVertical: 7 }}>
-              <Text style={{ color: theme.colors.green, fontWeight: '800', fontSize: 13 }}>Play</Text>
+              <Text style={{ color: theme.colors.green, fontWeight: '800', fontSize: 13 }}>{t('Play')}</Text>
             </Pressable>
           } />
         </View>
@@ -79,8 +81,8 @@ export default function Profile() {
                 <Ionicons name={m.icon} size={18} color={m.danger ? theme.colors.danger : theme.colors.green} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700', color: m.danger ? theme.colors.danger : theme.colors.text, fontSize: 14 }}>{m.label}</Text>
-                <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{m.sub}</Text>
+                <Text style={{ fontWeight: '700', color: m.danger ? theme.colors.danger : theme.colors.text, fontSize: 14 }}>{t(m.label)}</Text>
+                <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{t(m.sub)}</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color={theme.colors.muted} />
             </Pressable>
@@ -88,7 +90,7 @@ export default function Profile() {
         ))}
       </Card>
 
-      <Button title="About this demo" variant="ghost" onPress={() => Alert.alert('KistiSathi demo', 'All screens run on sample data inside your device. No backend, payments or transcription services are connected.')} />
+      <Button title={t('About this demo')} variant="ghost" onPress={() => Alert.alert(t('KistiSathi demo'), t('All screens run on sample data inside your device. No backend, payments or transcription services are connected.'))} />
       <Text style={{ textAlign: 'center', color: theme.colors.muted, fontSize: 11 }}>KistiSathi · instalment companion · v1.0 demo</Text>
     </ScrollScreen>
   );

@@ -4,17 +4,17 @@
 
 import { FIELD_MANAGERS } from './fieldData';
 
-export type Occupation = { key: string; label: string; color: string };
+export type Occupation = { key: string; label: string; label_bn?: string; color: string };
 
 export const OCCUPATIONS: Occupation[] = [
-  { key: 'farmer', label: 'Farmer', color: '#08764F' },
-  { key: 'fisherman', label: 'Fisherman', color: '#2F6FED' },
-  { key: 'business', label: 'Small Business Owner', color: '#F39A32' },
-  { key: 'laborer', label: 'Day Laborer', color: '#925A17' },
-  { key: 'garment', label: 'Garment Worker', color: '#B64242' },
-  { key: 'service', label: 'Service Holder', color: '#6C4BD8' },
-  { key: 'homemaker', label: 'Homemaker', color: '#C2457E' },
-  { key: 'other', label: 'Other', color: '#718078' }
+  { key: 'farmer', label: 'Farmer', label_bn: 'কৃষক', color: '#08764F' },
+  { key: 'fisherman', label: 'Fisherman', label_bn: 'জেলে', color: '#2F6FED' },
+  { key: 'business', label: 'Small Business Owner', label_bn: 'ছোট ব্যবসায়ী', color: '#F39A32' },
+  { key: 'laborer', label: 'Day Laborer', label_bn: 'দিনমজুর', color: '#925A17' },
+  { key: 'garment', label: 'Garment Worker', label_bn: 'গার্মেন্ট শ্রমিক', color: '#B64242' },
+  { key: 'service', label: 'Service Holder', label_bn: 'চাকরিজীবী', color: '#6C4BD8' },
+  { key: 'homemaker', label: 'Homemaker', label_bn: 'গৃহিণী', color: '#C2457E' },
+  { key: 'other', label: 'Other', label_bn: 'অন্যান্য', color: '#718078' }
 ];
 
 export const occByKey = (key: string) => OCCUPATIONS.find(o => o.key === key)!;

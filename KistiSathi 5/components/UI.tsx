@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { theme, statusTone, initials } from '@/lib/theme';
 import { motionFlags } from '@/lib/settings';
+import { useI18n } from '@/lib/i18n';
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return <View style={[{ flex: 1, backgroundColor: theme.colors.background }, style]}>{children}</View>;
@@ -100,9 +101,10 @@ export const PrimaryButton = (props: { title: string; onPress: () => void; disab
 
 export function Badge({ status, label }: { status?: string | null; label?: string }) {
   const t = statusTone(status);
+  const { t: tr } = useI18n();
   return (
     <View style={{ backgroundColor: t.bg, borderRadius: theme.radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' }}>
-      <Text style={{ color: t.fg, fontSize: 11, fontWeight: '700' }}>{label ?? t.label}</Text>
+      <Text style={{ color: t.fg, fontSize: 11, fontWeight: '700' }}>{label ?? tr(t.label)}</Text>
     </View>
   );
 }
@@ -265,6 +267,21 @@ export function Pulse({ children, color = theme.colors.green, size = 10 }: { chi
 
 export function Logo({ width = 180, style }: { width?: number; style?: ImageStyle }) {
   return <Image source={require('../assets/images/logo.png')} resizeMode="contain" style={[{ width, height: width * (941 / 1672) }, style]} />;
+}
+
+// Presentation wrapper: shows the untouched logo asset inside a clean,
+// lightly tinted card so it reads as a brand mark rather than a banner.
+export function LogoBadge({ width = 190 }: { width?: number }) {
+  return (
+    <View style={{
+      backgroundColor: theme.colors.mint, borderRadius: 22, paddingVertical: 18, paddingHorizontal: 26,
+      alignItems: 'center', justifyContent: 'center',
+      borderWidth: 1, borderColor: theme.colors.mintDeep,
+      ...theme.shadow
+    }}>
+      <Logo width={width} />
+    </View>
+  );
 }
 
 export function Loading() { return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.background }}><ActivityIndicator color={theme.colors.green} size="large" /></View>; }

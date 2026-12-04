@@ -68,14 +68,14 @@ export default function Dashboard() {
 }
 
 function HeaderRow({ role, name }: { role: string; name?: string | null }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const firstName = (name ?? 'there').split(' ')[0];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Avatar name={name} size={46} />
         <View>
-          <Text style={{ color: theme.colors.muted, fontSize: 12, fontWeight: '600' }}>Assalamu alaikum,</Text>
+          <Text style={{ color: theme.colors.muted, fontSize: 12, fontWeight: '600' }}>{lang === 'bn' ? 'আসসালামু আলাইকুম,' : 'Assalamu alaikum,'}</Text>
           <Text style={{ fontSize: 19, fontWeight: '800', color: theme.colors.forest }}>{firstName}</Text>
           <Text style={{ color: theme.colors.green, fontSize: 11, fontWeight: '700' }}>{t(roleLabels[role as keyof typeof roleLabels])}</Text>
         </View>
@@ -199,10 +199,11 @@ function BorrowerDash({ data }: { data: DashData }) {
 }
 
 function PaymentTrend({ payments }: { payments: any[] }) {
+  const { t } = useI18n();
   const paid = payments.filter(p => p.status === 'paid' && p.paid_at);
   const series = monthlySeries(paid, 'paid_at', 'amount', 6);
   if (series.values.every(v => v === 0)) {
-    return <Text style={{ color: theme.colors.muted, fontSize: 12 }}>No paid instalments in the last 6 months.</Text>;
+    return <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{t('No paid instalments in the last 6 months.')}</Text>;
   }
   return <AreaChart data={series.values} labels={series.labels} height={110} color={theme.colors.green} formatValue={v => formatMoney(v)} />;
 }
@@ -330,14 +331,16 @@ function StaffStatusDonut({ cases }: { cases: any[] }) {
 
 export function CaseRow({ c, showBorrower }: { c: any; showBorrower?: boolean }) {
   const [name, setName] = useState<string>('');
+  const { lang } = useI18n();
   useEffect(() => { let on = true; borrowerName(c.borrower_id).then(n => on && setName(n)); return () => { on = false; }; }, [c.borrower_id]);
   const t = statusTone(c.status);
+  const reason = lang === 'bn' && c.reason_bn ? c.reason_bn : c.reason;
   return (
     <FadeIn distance={10}>
     <ListRow
       icon="folder-open-outline" iconBg={t.bg}
       title={c.case_number ?? 'Case'}
-      subtitle={`${name}${c.reason ? ' · ' + c.reason : ''} · ${formatDate(c.created_at)}`}
+      subtitle={`${name}${reason ? ' · ' + reason : ''} · ${formatDate(c.created_at)}`}
       right={<Badge status={c.status} />}
       onPress={() => router.push({ pathname: '/case/[id]', params: { id: c.id } })}
     />

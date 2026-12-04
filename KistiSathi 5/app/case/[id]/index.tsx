@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { getCase, getCaseLogs, getBorrower, getLoanForBorrower } from '@/lib/data';
 import { theme, statusTone, formatMoney, formatDate, formatDateTime } from '@/lib/theme';
 import { ScrollScreen, Header, Card, Button, Badge, Avatar, Divider, EmptyState } from '@/components/UI';
+import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/Toast';
 
 const DECIDABLE = ['submitted', 'under_review', 'info_requested'];
@@ -15,6 +16,8 @@ export default function CaseReview() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile } = useAuth();
   const { toast } = useToast();
+  const { t, lang } = useI18n();
+  const bn = lang === 'bn';
   const [item, setItem] = useState<any>(null);
   const [logs, setLogs] = useState<any[]>([]);
   const [borrower, setBorrower] = useState<any>(null);
@@ -35,24 +38,27 @@ export default function CaseReview() {
 
   const canDecide = profile?.role === 'branch_manager' && item && DECIDABLE.includes(item.status);
   const tone = statusTone(item?.status);
+  const reason = bn && item?.reason_bn ? item.reason_bn : item?.reason;
+  const desc = bn && item?.description_bn ? item.description_bn : item?.description;
+  const note = bn && item?.decision_note_bn ? item.decision_note_bn : item?.decision_note;
 
   const decisions = [
-    { key: 'approve', label: 'Approve', sub: 'Restructure instalments', icon: 'checkmark-circle-outline' as const, color: theme.colors.green },
-    { key: 'info', label: 'Request info', sub: 'Ask for documents', icon: 'document-attach-outline' as const, color: theme.colors.orange },
-    { key: 'reject', label: 'Reject', sub: 'Decline the request', icon: 'close-circle-outline' as const, color: theme.colors.danger }
+    { key: 'approve', label: t('Approve'), sub: t('Restructure instalments'), icon: 'checkmark-circle-outline' as const, color: theme.colors.green },
+    { key: 'info', label: t('Request info'), sub: t('Ask for documents'), icon: 'document-attach-outline' as const, color: theme.colors.orange },
+    { key: 'reject', label: t('Reject'), sub: t('Decline the request'), icon: 'close-circle-outline' as const, color: theme.colors.danger }
   ];
 
   return (
     <ScrollScreen>
-      <Header title={item?.case_number ?? 'Case review'} subtitle="Hardship case details and decision" />
-      {!item ? <Card><EmptyState title="Loading case…" /></Card> : (
+      <Header title={item?.case_number ?? t('Case review')} subtitle={t('Hardship case details and decision')} />
+      {!item ? <Card><EmptyState title={t('Loading case…')} /></Card> : (
         <View style={{ flex: 1 }}>
           <View style={{ gap: 12 }}>
             <Card>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={{ fontSize: 17, fontWeight: '800', color: theme.colors.forest }}>{item.case_number}</Text>
-                  <Text style={{ color: theme.colors.muted, fontSize: 12 }}>Submitted {formatDate(item.created_at)}</Text>
+                  <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{t('Submitted')} {formatDate(item.created_at)}</Text>
                 </View>
                 <Badge status={item.status} />
               </View>
@@ -60,45 +66,45 @@ export default function CaseReview() {
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 <Avatar name={borrower?.full_name} size={44} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '800', color: theme.colors.text }}>{borrower?.full_name ?? 'Borrower'}</Text>
+                  <Text style={{ fontWeight: '800', color: theme.colors.text }}>{borrower?.full_name ?? t('Borrower')}</Text>
                   <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{borrower?.borrower_code} · {borrower?.phone}</Text>
                 </View>
-                {borrower && (
+                {borrower && profile?.role === 'branch_manager' && (
                   <Pressable onPress={() => router.push({ pathname: '/borrower/[id]', params: { id: borrower.id } })} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                    <Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 13 }}>Profile ›</Text>
+                    <Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 13 }}>{t('Profile')} ›</Text>
                   </Pressable>
                 )}
               </View>
             </Card>
 
             <Card>
-              <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Reason</Text>
-              <Text style={{ fontWeight: '700', color: theme.colors.text }}>{item.reason}</Text>
-              <Text style={{ color: theme.colors.muted, fontSize: 13, lineHeight: 19 }}>{item.description}</Text>
+              <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Reason')}</Text>
+              <Text style={{ fontWeight: '700', color: theme.colors.text }}>{reason}</Text>
+              <Text style={{ color: theme.colors.muted, fontSize: 13, lineHeight: 19 }}>{desc}</Text>
               {loan && (
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-                  <Pill label={`Loan ${loan.loan_number}`} />
-                  <Pill label={`Outstanding ${formatMoney(loan.outstanding_amount)}`} />
-                  <Pill label={`Status ${loan.status}`} />
+                  <Pill label={`${t('Loan')} ${loan.loan_number}`} />
+                  <Pill label={`${t('Outstanding')} ${formatMoney(loan.outstanding_amount)}`} />
+                  <Pill label={`${t('Status')} ${t(loan.status)}`} />
                 </View>
               )}
             </Card>
 
-            {item.decision_note && (
+            {note && (
               <Card style={{ borderColor: tone.fg + '55', backgroundColor: tone.bg + '33' }}>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                   <Ionicons name="ribbon-outline" size={16} color={tone.fg} />
-                  <Text style={{ fontWeight: '800', color: tone.fg, fontSize: 13 }}>Decision note</Text>
+                  <Text style={{ fontWeight: '800', color: tone.fg, fontSize: 13 }}>{t('Decision note')}</Text>
                 </View>
-                <Text style={{ color: theme.colors.text, fontSize: 13 }}>{item.decision_note}</Text>
+                <Text style={{ color: theme.colors.text, fontSize: 13 }}>{note}</Text>
                 {!!item.decided_at && <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{formatDateTime(item.decided_at)}</Text>}
               </Card>
             )}
 
             {canDecide && (
               <Card>
-                <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Make a decision</Text>
-                <Text style={{ color: theme.colors.muted, fontSize: 12 }}>Choose how to proceed with this hardship request.</Text>
+                <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Make a decision')}</Text>
+                <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{t('Choose how to proceed with this hardship request.')}</Text>
                 <View style={{ gap: 10 }}>
                   {decisions.map(d => (
                     <Pressable key={d.key} onPress={() => router.push({ pathname: '/case/[id]/decision', params: { id: item.id, decision: d.key } })}
@@ -118,13 +124,13 @@ export default function CaseReview() {
             )}
 
             {profile?.role === 'field_manager' && DECIDABLE.includes(item.status) && (
-              <Button title="Add field note" variant="secondary" icon="chatbox-ellipses-outline" onPress={() => toast('Field notes are attached from the Voice AI flow', { tone: 'info' })} />
+              <Button title={t('Add field note')} variant="secondary" icon="chatbox-ellipses-outline" onPress={() => toast(t('Field notes are attached from the Voice AI flow'), { tone: 'info' })} />
             )}
           </View>
 
           <View style={{ gap: 8, marginTop: 4 }}>
-            <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Activity timeline</Text>
-            {logs.length === 0 ? <Card><EmptyState title="No activity yet" /></Card> :
+            <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>{t('Activity timeline')}</Text>
+            {logs.length === 0 ? <Card><EmptyState title={t('No activity yet')} /></Card> :
               logs.map((l, i) => (
                 <View key={l.id} style={{ flexDirection: 'row', gap: 12 }}>
                   <View style={{ alignItems: 'center', width: 22 }}>
@@ -132,8 +138,8 @@ export default function CaseReview() {
                     {i < logs.length - 1 && <View style={{ width: 2, flex: 1, backgroundColor: theme.colors.border, marginTop: 4 }} />}
                   </View>
                   <Card style={{ flex: 1, marginBottom: i < logs.length - 1 ? 8 : 0 }}>
-                    <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 13 }}>{l.action}</Text>
-                    <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{l.note}</Text>
+                    <Text style={{ fontWeight: '700', color: theme.colors.text, fontSize: 13 }}>{bn && l.action_bn ? l.action_bn : l.action}</Text>
+                    <Text style={{ color: theme.colors.muted, fontSize: 12 }}>{bn && l.note_bn ? l.note_bn : l.note}</Text>
                     <Text style={{ color: theme.colors.muted, fontSize: 10 }}>{formatDateTime(l.created_at)}</Text>
                   </Card>
                 </View>

@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme, formatDateTime } from '@/lib/theme';
 import { ScrollScreen, Heading, Card, Button, EmptyState, Divider } from '@/components/UI';
+import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/Toast';
 
 const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -13,6 +14,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 export default function Notifications() {
   const { toast } = useToast();
+  const { t, lang } = useI18n();
   const [rows, setRows] = useState<any[]>([]);
 
   const load = useCallback(async () => {
@@ -22,25 +24,28 @@ export default function Notifications() {
   useEffect(() => { void load(); }, [load]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
+  const title = (n: any) => (lang === 'bn' && n.title_bn ? n.title_bn : n.title);
+  const body = (n: any) => (lang === 'bn' && n.body_bn ? n.body_bn : n.body);
+
   const markAll = async () => {
     for (const n of rows.filter(r => !r.read_at)) {
       await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
     }
-    toast('All notifications marked as read');
+    toast(t('All notifications marked as read'));
     await load();
   };
 
   const actionFor = (n: any): { label: string; route: string } | null => {
-    const t = (n.title + ' ' + n.body).toLowerCase();
-    if (t.includes('instalment') || t.includes('payment') || t.includes('due')) return { label: 'Pay now', route: '/loan' };
-    if (t.includes('case') || t.includes('hardship')) return { label: 'View case', route: '/cases' };
-    if (t.includes('complaint') || t.includes('support')) return { label: 'Get help', route: '/complaints' };
+    const hay = (n.title + ' ' + n.body).toLowerCase();
+    if (hay.includes('instalment') || hay.includes('payment') || hay.includes('due')) return { label: t('Pay now'), route: '/pay' };
+    if (hay.includes('case') || hay.includes('hardship')) return { label: t('View case'), route: '/cases' };
+    if (hay.includes('complaint') || hay.includes('support')) return { label: t('Get help'), route: '/complaints' };
     return null;
   };
 
   const markOne = async (n: any) => {
     if (!n.read_at) await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
-    toast(n.title, { tone: 'info' });
+    toast(title(n), { tone: 'info' });
     await load();
   };
 
@@ -49,12 +54,12 @@ export default function Notifications() {
   return (
     <ScrollScreen>
       <Heading
-        title="Notifications"
-        subtitle={unread ? `${unread} unread` : 'You are all caught up'}
-        action={unread > 0 ? <Button small title="Mark all read" variant="secondary" onPress={markAll} /> : undefined}
+        title={t('Notifications')}
+        subtitle={unread ? `${unread} ${t('unread')}` : t('You are all caught up')}
+        action={unread > 0 ? <Button small title={t('Mark all read')} variant="secondary" onPress={markAll} /> : undefined}
       />
       {rows.length === 0 ? (
-        <Card padded={false}><EmptyState icon="notifications-off-outline" title="No notifications" subtitle="Payment receipts and case updates will appear here." /></Card>
+        <Card padded={false}><EmptyState icon="notifications-off-outline" title={t('No notifications')} subtitle={t('Payment receipts and case updates will appear here.')} /></Card>
       ) : (
         <Card padded={false} style={{ paddingVertical: 4 }}>
           {rows.map((n, i) => {
@@ -68,10 +73,10 @@ export default function Notifications() {
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ fontWeight: n.read_at ? '600' : '800', color: theme.colors.text, fontSize: 14, flex: 1 }}>{n.title}</Text>
+                      <Text style={{ fontWeight: n.read_at ? '600' : '800', color: theme.colors.text, fontSize: 14, flex: 1 }}>{title(n)}</Text>
                       {!n.read_at && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.green }} />}
                     </View>
-                    <Text style={{ color: theme.colors.muted, fontSize: 12, lineHeight: 17 }}>{n.body}</Text>
+                    <Text style={{ color: theme.colors.muted, fontSize: 12, lineHeight: 17 }}>{body(n)}</Text>
                     <Text style={{ color: theme.colors.muted, fontSize: 10, marginTop: 2 }}>{formatDateTime(n.created_at)}</Text>
                     {!n.read_at && actionFor(n) && (
                       <Pressable
