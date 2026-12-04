@@ -78,3 +78,35 @@ Update `expo.android.package` before public release if a different reverse-domai
 - Implement speech provider upload/transcription via an authenticated server or Supabase Edge Function, with consent, retention and review controls.
 - Add receipt PDF generation, support-request form, policy content, profile editing, offline queue/sync, robust error telemetry, automated tests and accessibility checks.
 - Add native splash artwork/app icon and validate on physical Android devices.
+
+## Branch Manager analytics features (demo)
+
+Frontend-only screens for the Branch Manager role, backed entirely by mock data — no backend, API or database is involved.
+
+### New screens
+
+| Route | Screen | Purpose |
+|---|---|---|
+| `/field-managers` | Field Manager Directory | Searchable/filterable list of field managers with 6-month collection sparkline, active status and borrower counts |
+| `/field-manager/[id]` | Field Manager Detail | Profile, contact actions, period-filtered collection stats, 6-month trend chart, workload/case stats and recent activity feed |
+| `/performance` | Performance Analytics | Period filter (this month / last month / 3M / 6M / year), branch totals, horizontal collection comparison, target-vs-actual grouped bars, per-manager monthly trend, per-manager breakdown cards |
+| `/forecast` | Collection Forecast & Historical Analysis | 12-month historical bar chart, historical+forecast line chart with uncertainty band, forecast summary cards, derived seasonal insights, historical detail table, methodology note |
+
+Entry points: Branch Manager dashboard → "Field team" card and quick actions (Field team / Performance / Forecast). FM detail "Performance" button and performance breakdown cards deep-link with a preselected manager.
+
+### Mock data — `lib/fieldData.ts`
+
+- `FIELD_MANAGERS` — 5 fictional Bangladeshi field managers (name, employee ID, area, phone, status, avatar color, borrower count, collection weight)
+- `BRANCH_HISTORY` — deterministic 24-month branch collection series (`collected`, `target`, successful `collections` per month) generated with a seeded RNG and a seasonal curve
+- `FM_HISTORY` — per-manager monthly series derived from the branch history scaled by each manager's weight plus noise
+- `fmStats`, `aggregate`, `fmActivity` — derived metrics and activity feed
+
+Profile images are initials-based avatars tinted per manager — swap `Avatar` usage for real photo URLs if needed.
+
+### Forecast method (transparent, illustrative)
+
+`forecastNext()` implements a **seasonal-naive** forecast: each future month = the average of that calendar month across the 24-month history, adjusted by the recent trend (last-6-month average ÷ previous-6-month average). The band is ±1 seasonal standard deviation. All forecast values are labeled "Illustrative forecast" and are not statistical predictions or guaranteed collections.
+
+### Charts — `components/charts.tsx`
+
+Added `HBarChart` (animated horizontal comparison bars), `GroupedBarChart` (target vs actual pairs with legend) and `ForecastChart` (solid history line, dashed forecast, uncertainty band polygon, transition marker). Existing `AreaChart`, `BarChart`, `DonutChart`, `Sparkline`, `FadeIn`, `CountUp`, `Pulse` are reused throughout.

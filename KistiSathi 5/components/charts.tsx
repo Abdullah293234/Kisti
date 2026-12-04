@@ -174,3 +174,174 @@ export function Sparkline({ data, width = 90, height = 30, color = theme.colors.
     </Svg>
   );
 }
+
+// ---------- Horizontal bar chart (comparison) ----------
+export function HBarChart({
+  data, rowHeight = 40, formatValue = (v: number) => String(v), color = theme.colors.green
+}: {
+  data: { label: string; sublabel?: string; value: number; color?: string; avatar?: React.ReactNode }[];
+  rowHeight?: number; formatValue?: (v: number) => string; color?: string;
+}) {
+  const max = Math.max(...data.map(d => d.value), 1);
+  return (
+    <View style={{ gap: 12 }}>
+      {data.map((d, i) => (
+        <AnimatedHBar key={i} index={i} pct={d.value / max} rowHeight={rowHeight} fill={d.color ?? color}
+          label={d.label} sublabel={d.sublabel} value={formatValue(d.value)} avatar={d.avatar} />
+      ))}
+    </View>
+  );
+}
+
+function AnimatedHBar({ index, pct, rowHeight, fill, label, sublabel, value, avatar }: any) {
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: 1, duration: 650, delay: index * 80, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, []);
+  const w = anim.interpolate({ inputRange: [0, 1], outputRange: ['2%', `${Math.max(4, pct * 100)}%`] });
+  return (
+    <View style={{ gap: 5 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {avatar}
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: theme.colors.text }} numberOfLines={1}>{label}</Text>
+          {!!sublabel && <Text style={{ fontSize: 10.5, color: theme.colors.muted }} numberOfLines={1}>{sublabel}</Text>}
+        </View>
+        <Text style={{ fontSize: 13, fontWeight: '800', color: theme.colors.forest }}>{value}</Text>
+      </View>
+      <View style={{ height: rowHeight * 0.42, borderRadius: 8, backgroundColor: theme.colors.mintDeep, overflow: 'hidden', justifyContent: 'center' }}>
+        <Animated.View style={{ height: '68%', borderRadius: 8, backgroundColor: fill, width: w, justifyContent: 'center', paddingLeft: 8 }}>
+          <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>{Math.round(pct * 100)}%</Text>
+        </Animated.View>
+      </View>
+    </View>
+  );
+}
+
+// ---------- Grouped bar chart (target vs actual) ----------
+export function GroupedBarChart({
+  data, height = 150, formatValue = (v: number) => String(v)
+}: {
+  data: { label: string; actual: number; target: number }[];
+  height?: number; formatValue?: (v: number) => string;
+}) {
+  const max = Math.max(...data.flatMap(d => [d.actual, d.target]), 1);
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', gap: 14, marginBottom: 8, paddingLeft: 26 }}>
+        <LegendDot color={theme.colors.green} label="Collected" />
+        <LegendDot color={theme.colors.orange} label="Target" />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, height: height + 30 }}>
+        {data.map((d, i) => (
+          <View key={i} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%', gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 5, height }}>
+              <GroupedBarAnim index={i} pct={d.actual / max} color={theme.colors.green} label={formatValue(d.actual)} />
+              <GroupedBarAnim index={i + data.length} pct={d.target / max} color={theme.colors.orange} label={formatValue(d.target)} />
+            </View>
+            <Text style={{ fontSize: 9.5, color: theme.colors.muted, fontWeight: '700' }} numberOfLines={1}>{d.label}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function LegendDot({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: color }} />
+      <Text style={{ fontSize: 11, color: theme.colors.muted, fontWeight: '600' }}>{label}</Text>
+    </View>
+  );
+}
+
+function GroupedBarAnim({ index, pct, color, label }: any) {
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: 1, duration: 550, delay: index * 60, easing: Easing.out(Easing.back(1.3)), useNativeDriver: false }).start();
+  }, []);
+  const h = anim.interpolate({ inputRange: [0, 1], outputRange: [4, Math.max(5, pct * 130)] });
+  return (
+    <View style={{ alignItems: 'center', gap: 2 }}>
+      <Text style={{ fontSize: 8, fontWeight: '700', color: theme.colors.muted }} numberOfLines={1}>{label}</Text>
+      <Animated.View style={{ width: 16, height: h, borderRadius: 5, backgroundColor: color }} />
+    </View>
+  );
+}
+
+// ---------- Historical + forecast line chart ----------
+// history: solid line; forecast: dashed continuation + uncertainty band
+export function ForecastChart({
+  history, forecast, height = 190, color = theme.colors.green
+}: {
+  history: { label: string; value: number }[];
+  forecast: { label: string; value: number; low: number; high: number }[];
+  height?: number; color?: string;
+}) {
+  const [w, setW] = useState(340);
+  const anim = useRef(new Animated.Value(0)).current;
+  const all = [...history.map(h => h.value), ...forecast.flatMap(f => [f.value, f.low, f.high])];
+  const max = Math.max(...all, 1);
+  const min = Math.min(...all, 0);
+  const range = max - min || 1;
+  const padX = 6, padTop = 18, padBottom = 8;
+  const innerH = height - padTop - padBottom;
+  const total = history.length + forecast.length;
+  const xAt = (i: number) => padX + (i / Math.max(1, total - 1)) * (w - padX * 2);
+  const yAt = (v: number) => padTop + innerH - ((v - min) / range) * innerH;
+
+  const histPts = history.map((h, i) => ({ x: xAt(i), y: yAt(h.value) }));
+  const histLine = smoothPath(histPts);
+  const lastHist = histPts[histPts.length - 1];
+  const fcStartIdx = history.length - 1;
+  const fcPts = forecast.map((f, i) => ({ x: xAt(fcStartIdx + 1 + i), y: yAt(f.value) }));
+  const fcLine = lastHist ? `M ${lastHist.x} ${lastHist.y} ` + smoothPath(fcPts).replace(/^M[^C]*/, '') : '';
+  // uncertainty band polygon
+  const bandTop = forecast.map((f, i) => `${i === 0 ? 'M' : 'L'} ${xAt(fcStartIdx + 1 + i)} ${yAt(f.high)}`).join(' ');
+  const band = `${bandTop} ${forecast.map((f, i) => `L ${xAt(fcStartIdx + 1 + (forecast.length - 1 - i))} ${yAt(forecast[forecast.length - 1 - i].low)}`).join(' ')} Z`;
+
+  useEffect(() => {
+    anim.setValue(0);
+    Animated.timing(anim, { toValue: 1, duration: 1000, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []);
+
+  const ticks = [0, 0.5, 1].map(f => min + range * f);
+  return (
+    <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height }}>
+      <Animated.View style={{ flex: 1, opacity: anim }}>
+        <Svg width={w} height={height}>
+          {ticks.map((t, i) => (
+            <Line key={i} x1={0} x2={w} y1={yAt(t)} y2={yAt(t)} stroke={theme.colors.border} strokeWidth={0.6} strokeDasharray="3 4" />
+          ))}
+          {/* forecast band */}
+          <Path d={band} fill={theme.colors.orange} opacity={0.12} />
+          {/* historical solid line */}
+          <Path d={histLine} stroke={color} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+          {/* forecast dashed line */}
+          <Path d={fcLine} stroke={theme.colors.orange} strokeWidth={2.2} fill="none" strokeDasharray="6 5" strokeLinecap="round" />
+          {/* forecast points */}
+          {fcPts.map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={3.4} fill={theme.colors.orange} />)}
+          {/* transition marker */}
+          {lastHist && (
+            <>
+              <Line x1={lastHist.x} x2={lastHist.x} y1={padTop - 4} y2={height - padBottom} stroke={theme.colors.muted} strokeWidth={1} strokeDasharray="2 3" />
+              <Circle cx={lastHist.x} cy={lastHist.y} r={4} fill={color} stroke="#fff" strokeWidth={1.5} />
+            </>
+          )}
+        </Svg>
+      </Animated.View>
+      {/* legend */}
+      <View style={{ flexDirection: 'row', gap: 14, marginTop: 2 }}>
+        <LegendDot color={color} label="Actual" />
+        <LegendDot color={theme.colors.orange} label="Illustrative forecast" />
+        <LegendDot color={theme.colors.orange + '33'} label="Uncertainty band" />
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
+        <Text style={{ fontSize: 9, color: theme.colors.muted, fontWeight: '600' }}>{history[0]?.label}</Text>
+        <Text style={{ fontSize: 9, color: theme.colors.muted, fontWeight: '600' }}>Today</Text>
+        <Text style={{ fontSize: 9, color: theme.colors.muted, fontWeight: '600' }}>{forecast[forecast.length - 1]?.label}</Text>
+      </View>
+    </View>
+  );
+}

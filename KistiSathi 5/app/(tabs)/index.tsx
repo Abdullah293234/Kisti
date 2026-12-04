@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { roleLabels } from '@/lib/navigation';
 import { theme, statusTone, formatMoney, formatDate } from '@/lib/theme';
 import { getBorrowerByProfile, getLoanForBorrower, getPaymentsForBorrower, borrowerName, monthlySeries } from '@/lib/data';
+import { FIELD_MANAGERS, FM_HISTORY, aggregate } from '@/lib/fieldData';
 import { ScrollScreen, Card, Stat, ListRow, Badge, Avatar, ProgressBar, EmptyState, FadeIn, CountUp, Pulse } from '@/components/UI';
 import { AreaChart, BarChart, DonutChart, DonutLegend } from '@/components/charts';
 
@@ -161,7 +162,7 @@ function StaffDash({ role, data, openCases }: { role: string; data: DashData; op
   const paidTotal = data.paidTotal ?? 0;
   const recent = cases.slice(0, 3);
   const actions = role === 'branch_manager'
-    ? [['bar-chart-outline', 'Reports', '/reports', theme.colors.info], ['chatbubble-ellipses-outline', 'Complaints', '/complaints', theme.colors.danger], ['notifications-outline', 'Alerts', '/notifications', theme.colors.orange], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const
+    ? [['people-circle-outline', 'Field team', '/field-managers', theme.colors.green], ['trending-up-outline', 'Performance', '/performance', theme.colors.info], ['analytics-outline', 'Forecast', '/forecast', theme.colors.orange], ['bar-chart-outline', 'Reports', '/reports', theme.colors.info], ['chatbubble-ellipses-outline', 'Complaints', '/complaints', theme.colors.danger], ['notifications-outline', 'Alerts', '/notifications', theme.colors.orange], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const
     : [['people-outline', 'Borrowers', '/borrowers', theme.colors.green], ['add-circle-outline', 'New case', '/cases', theme.colors.orange], ['mic-outline', 'Voice AI', '/voice', theme.colors.info], ['help-circle-outline', 'Help', '/help', theme.colors.green]] as const;
 
   return (
@@ -202,6 +203,34 @@ function StaffDash({ role, data, openCases }: { role: string; data: DashData; op
         <StaffStatusDonut cases={cases} />
       </Card>
       </FadeIn>
+
+      {role === 'branch_manager' && (
+        <FadeIn delay={240}>
+        <Card>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Field team</Text>
+            <Pressable onPress={() => router.push('/field-managers')}><Text style={{ color: theme.colors.green, fontWeight: '700', fontSize: 12 }}>View all</Text></Pressable>
+          </View>
+          {FIELD_MANAGERS.filter(f => f.active).slice(0, 3).map(f => {
+            const agg = aggregate(FM_HISTORY[f.id], '6m');
+            return (
+              <ListRow
+                key={f.id}
+                title={f.name}
+                subtitle={`${f.employeeId} · ${f.area}`}
+                right={<Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 13 }}>{formatMoney(agg.collected)}</Text>}
+                onPress={() => router.push({ pathname: '/field-manager/[id]', params: { id: f.id } })}
+                chevron={false}
+              />
+            );
+          })}
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+            <View style={{ flex: 1 }}><MiniLink icon="trending-up-outline" label="Performance" tint={theme.colors.info} onPress={() => router.push('/performance')} /></View>
+            <View style={{ flex: 1 }}><MiniLink icon="analytics-outline" label="Forecast" tint={theme.colors.orange} onPress={() => router.push('/forecast')} /></View>
+          </View>
+        </Card>
+        </FadeIn>
+      )}
 
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 16, fontWeight: '800', color: theme.colors.forest }}>Quick actions</Text>
@@ -259,6 +288,15 @@ export function CaseRow({ c, showBorrower }: { c: any; showBorrower?: boolean })
       onPress={() => router.push({ pathname: '/case/[id]', params: { id: c.id } })}
     />
     </FadeIn>
+  );
+}
+
+function MiniLink({ icon, label, tint, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; tint: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: tint + '12', borderRadius: theme.radius.md, paddingVertical: 11, borderWidth: 1, borderColor: tint + '30', opacity: pressed ? 0.8 : 1 })}>
+      <Ionicons name={icon} size={16} color={tint} />
+      <Text style={{ fontWeight: '800', color: tint, fontSize: 13 }}>{label}</Text>
+    </Pressable>
   );
 }
 
