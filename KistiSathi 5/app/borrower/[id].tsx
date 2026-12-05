@@ -79,6 +79,34 @@ export default function BorrowerProfile() {
             <View style={{ flex: 1 }}><Stat label="Cases" value={String(cases.length)} tone="blue" icon="folder-open-outline" /></View>
           </View>
 
+          {/* Financial health & household profile — illustrative demo data */}
+          {(() => {
+            const seed = String(b.id ?? '').split('').reduce((acc: number, c: string) => acc + c.charCodeAt(0), 0);
+            const OCCS = ['Farmer', 'Day Laborer', 'Small Business Owner', 'Garment Worker', 'Service Holder', 'Fisherman'];
+            const HH = ['Farmer', 'Salaried Employee', 'Small Business Owner', 'Homemaker / Unpaid', 'Day Laborer', 'Service Holder'];
+            const borrowerOcc = OCCS[seed % OCCS.length];
+            const hhOcc = HH[(seed * 7 + 3) % HH.length];
+            const hhSize = 3 + (seed % 5);
+            const dependents = 1 + (seed % 3);
+            const incomeRanges = ['৳10–15k', '৳15–20k', '৳20–30k', '৳8–12k', '৳25–40k'];
+            const stability = ['Stable', 'Variable', 'Reported decline', 'Stable', 'Seasonal'][seed % 5];
+            const difficulties = ['None reported', 'Medical expense', 'Seasonal income dip', 'Crop loss reported', 'Reduced work availability'][seed % 5];
+            return (
+              <Card>
+                <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Financial health & household</Text>
+                <Text style={{ fontSize: 10.5, color: theme.colors.muted }}>Borrower-reported information — not verified unless marked. Illustrative demo data.</Text>
+                <View style={{ gap: 8 }}>
+                  <InfoLine icon="briefcase-outline" label="Borrower occupation" value={borrowerOcc} badge="Reported" />
+                  <InfoLine icon="home-outline" label="Household earner occupation" value={hhOcc} badge="Reported" />
+                  <InfoLine icon="people-outline" label="Household size" value={`${hhSize} members · ${dependents} dependents`} />
+                  <InfoLine icon="cash-outline" label="Monthly household income" value={incomeRanges[seed % incomeRanges.length]} badge="Reported" />
+                  <InfoLine icon="pulse-outline" label="Income stability" value={stability} badge={stability === 'Reported decline' ? 'Reported' : 'Reported'} />
+                  <InfoLine icon="alert-circle-outline" label="Reported difficulty" value={difficulties} badge="Reported" />
+                </View>
+              </Card>
+            );
+          })()}
+
           <Card padded={false}>
             <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
               <Text style={{ fontWeight: '800', color: theme.colors.forest, fontSize: 15 }}>Recent payments</Text>
@@ -107,5 +135,16 @@ export default function BorrowerProfile() {
         </View>
       )}
     </ScrollScreen>
+  );
+}
+
+function InfoLine({ icon, label, value, badge }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string; badge?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Ionicons name={icon} size={16} color={theme.colors.green} />
+      <Text style={{ flex: 1, fontSize: 12.5, color: theme.colors.muted }}>{label}</Text>
+      <Text style={{ fontSize: 12.5, fontWeight: '700', color: theme.colors.text }}>{value}</Text>
+      {badge ? <Text style={{ fontSize: 9, fontWeight: '800', color: theme.colors.orange, backgroundColor: theme.colors.orangeSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' }}>{badge}</Text> : null}
+    </View>
   );
 }

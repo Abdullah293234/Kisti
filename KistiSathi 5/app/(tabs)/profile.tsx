@@ -16,8 +16,18 @@ export default function Profile() {
   const role = profile?.role ?? 'borrower';
 
   const menu = [
-    { icon: 'chatbubble-ellipses-outline' as const, label: 'Complaints & Support', sub: 'Raise an issue or track responses', route: '/complaints' },
-    { icon: 'notifications-outline' as const, label: 'Notifications', sub: 'Payment and case alerts', route: '/notifications' },
+    ...(role === 'borrower' ? [
+      { icon: 'shield-checkmark-outline' as const, label: 'Consent & privacy', sub: 'What we collect and corrections', route: '/privacy' },
+      { icon: 'chatbubble-ellipses-outline' as const, label: 'Complaints & Support', sub: 'Raise an issue or track responses', route: '/complaints' },
+    ] : [
+      { icon: 'alert-circle-outline' as const, label: 'Support alerts', sub: 'Early warning borrower support flags', route: '/support-alerts' },
+      { icon: 'chatbubble-ellipses-outline' as const, label: 'Complaint queue', sub: 'Review and resolve grievances', route: '/complaint-queue' },
+      { icon: 'sync-outline' as const, label: 'Payment reconciliation', sub: 'Match demo payments to the ledger', route: '/reconciliation' },
+      { icon: 'rainy-outline' as const, label: 'Climate & livelihoods', sub: 'Disruption monitoring by area', route: '/climate' },
+      { icon: 'sparkles-outline' as const, label: 'Policy assistant', sub: 'Find relevant MFI policies', route: '/policy-assistant' },
+      { icon: 'notifications-outline' as const, label: 'Notifications', sub: 'Case and payment alerts', route: '/notifications' },
+    ]),
+    ...(role === 'borrower' ? [{ icon: 'notifications-outline' as const, label: 'Notifications', sub: 'Payment and case alerts', route: '/notifications' }] : []),
     { icon: 'help-buoy-outline' as const, label: 'Help & Support', sub: 'Guides and contact options', route: '/help' },
     { icon: 'document-text-outline' as const, label: 'Policy Guide', sub: 'KistiSathi policies', route: '/policy' },
     { icon: 'swap-horizontal-outline' as const, label: 'Switch demo role', sub: 'Try another workspace', action: () => { signOut(); router.replace('/(auth)/role'); } },

@@ -165,6 +165,36 @@ Extends the occupation analytics with two more borrower attributes — **gender*
 - Filters (FM, occupation, gender, search) recalculate every chart, card and list; empty categories render as `Not Specified`/empty states rather than assumptions
 - Entry points: "Demographics" quick actions on both dashboards plus a teaser card on the FM dashboard
 
+## Borrower support platform features (demo)
+
+Frontend-only support operations layer — all data is illustrative mock content in `lib/supportData.ts` (deterministic, seeded generators over the existing borrower dataset). No backend, real AI, or real payment verification.
+
+### New screens
+
+| Route | Audience | Purpose |
+|---|---|---|
+| `/support-alerts` | FM + BM | Rule-based early-warning flags (installment delays, reported income changes, active cases) with indicators, recommended actions, verification status, mark-reviewed. BM sees branch-wide with FM filter; FM sees assigned borrowers only |
+| `/complaint-queue` | FM + BM | Staff grievance queue — 7 borrower complaint categories, status workflow (submitted → under review → info required → resolved → closed), sensitive complaints (staff behaviour, personal data) restricted to BM, assign/advance/follow-up actions |
+| `/reconciliation` | BM + FM | Simulated payment ledger matching — matched / pending / unmatched / failed / duplicate statuses with staff review action. Never modifies the loan ledger |
+| `/climate` | FM + BM | Bangladesh-focused illustrative climate events (flood, drought, waterlogging, fishing/agri disruption) with severity, verification status, and exposed-livelihood borrower counts by occupation |
+| `/policy-assistant` | FM + BM | Simulated policy Q&A — keyword retrieval over 6 sample policy documents with references, required docs and next steps; explicit "sample policies" disclaimer, "no relevant policy" fallback |
+| `/privacy` | Borrower | Consent records (what is collected, purpose, granted/not-shared, demo disclaimer) + correction request workflow with status tracking — Bangla-translated |
+
+### Also enhanced
+
+- `app/borrower/[id].tsx` — "Financial health & household" card: borrower occupation, household earner occupation, household size/dependents, income range, stability, reported difficulty — all marked "Reported" (unverified) demo data
+- `app/(tabs)/complaints.tsx` — borrower complaint categories expanded to the full 7-category list with Bangla labels
+- `app/(tabs)/profile.tsx` — role-aware menu: borrowers get Consent & privacy; staff get alerts, complaint queue, reconciliation, climate, policy assistant
+- Both dashboards gained quick actions for all new screens
+
+### Guardrails (per spec)
+
+- Alerts are support flags, not credit-risk grades; no automatic approve/reject/penalty
+- Climate events never confirm individual losses — verification required
+- Policy assistant uses sample docs only; decisions stay with humans
+- Reconciliation is simulated — a "matched" demo status is not proof of a real transaction
+- Gender/occupation remain descriptive only, never scoring inputs
+
 ## Engagement & analytics features (demo)
 
 A second wave of frontend-only features covering borrower self-service, field operations and branch management. All data is mock/derived — no backend, API or real payments.

@@ -10,9 +10,12 @@ import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/Toast';
 
 const CATEGORIES = [
-  { key: 'Payment', bn: 'পেমেন্ট' },
-  { key: 'App issue', bn: 'অ্যাপ সমস্যা' },
-  { key: 'Service', bn: 'সেবা' },
+  { key: 'Incorrect installment record', bn: 'কিস্তির ভুল রেকর্ড' },
+  { key: 'Payment not reflected', bn: 'পেমেন্ট দেখাচ্ছে না' },
+  { key: 'Unexpected charges', bn: 'অপ্রত্যাশিত চার্জ' },
+  { key: 'Staff behaviour', bn: 'কর্মচারীর আচরণ' },
+  { key: 'Personal information correction', bn: 'ব্যক্তিগত তথ্য সংশোধন' },
+  { key: 'Loan information issue', bn: 'ঋণ তথ্য সমস্যা' },
   { key: 'Other', bn: 'অন্যান্য' }
 ];
 

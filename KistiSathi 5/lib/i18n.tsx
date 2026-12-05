@@ -335,6 +335,31 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     'Track your hardship support requests.': 'আপনার কষ্ট সহায়তার অনুরোধগুলো দেখুন।',
     'cases': 'কেস', 'copied': 'কপি হয়েছে', 'e.g. Temporary income disruption': 'যেমন সাময়িক আয় ব্যাহত',
     'min': 'মিনিট', 'repaid': 'পরিশোধিত', 'short reads': 'ছোট পড়া', 'status': 'স্ট্যাটাস',
-    'unread': 'অপঠিত', '＋ New case': '＋ নতুন কেস'
+    'unread': 'অপঠিত', '＋ New case': '＋ নতুন কেস',
+    // Privacy / consent & corrections
+    'Consent & privacy': 'সম্মতি ও গোপনীয়তা',
+    'What we collect, why, and how to request corrections.': 'আমরা কী তথ্য সংগ্রহ করি, কেন, এবং কীভাবে সংশোধন চাইবেন।',
+    'Information we collect': 'আমরা যে তথ্য সংগ্রহ করি',
+    'Allowed': 'অনুমোদিত', 'Not shared': 'শেয়ার হয়নি',
+    'This is a demo consent view — not a legally verified consent record. You can withdraw consent by contacting the branch.': 'এটি একটি ডেমো সম্মতি দৃশ্য — আইনিভাবে যাচাইকৃত সম্মতি রেকর্ড নয়। শাখায় যোগাযোগ করে আপনি সম্মতি প্রত্যাহার করতে পারেন।',
+    'Correction requests': 'সংশোধন অনুরোধ', 'New request': 'নতুন অনুরোধ', 'Close': 'বন্ধ করুন',
+    'Spotted wrong information? Request a correction — staff will review it. You cannot directly change loan or payment records.': 'ভুল তথ্য দেখেছেন? সংশোধনের অনুরোধ করুন — কর্মীরা পর্যালোচনা করবেন। আপনি ঋণ বা পেমেন্ট রেকর্ড সরাসরি বদলাতে পারবেন না।',
+    'WHAT IS WRONG?': 'কী ভুল হয়েছে?', 'Correct information': 'সঠিক তথ্য',
+    'What should it say instead?': 'এখানে কী লেখা উচিত?', 'Note (optional)': 'নোট (ঐচ্ছিক)',
+    'Any extra detail…': 'অতিরিক্ত বিবরণ…', 'Submit request': 'অনুরোধ জমা দিন',
+    'No requests': 'কোনো অনুরোধ নেই', 'Please describe the correct information': 'সঠিক তথ্যটি বর্ণনা করুন',
+    'Correction request submitted': 'সংশোধন অনুরোধ জমা হয়েছে',
+    'Name, phone & address': 'নাম, ফোন ও ঠিকানা', 'Loan & repayment history': 'ঋণ ও পরিশোধের ইতিহাস',
+    'Household & income information': 'পরিবার ও আয়ের তথ্য', 'Voice notes (Bangla)': 'ভয়েস নোট (বাংলা)',
+    'Data sharing with partner MFIs': 'অংশীদার MFI-দের সাথে তথ্য শেয়ার',
+    'Loan servicing and field visits': 'ঋণ সেবা ও মাঠ পরিদর্শন', 'Account management and statements': 'অ্যাকাউন্ট ব্যবস্থাপনা ও বিবরণী',
+    'Hardship assessment and support': 'কষ্ট মূল্যায়ন ও সহায়তা', 'Case documentation by Field Manager': 'ফিল্ড ম্যানেজারের কেস ডকুমেন্টেশন',
+    'Credit bureau reporting': 'ক্রেডিট ব্যুরো রিপোর্টিং',
+    'Personal details': 'ব্যক্তিগত বিবরণ', 'Contact information': 'যোগাযোগের তথ্য',
+    'Loan information': 'ঋণ তথ্য', 'Payment record': 'পেমেন্ট রেকর্ড',
+    'Incorrect installment record': 'কিস্তির ভুল রেকর্ড', 'Payment not reflected': 'পেমেন্ট প্রতিফলিত হয়নি',
+    'Unexpected charges': 'অপ্রত্যাশিত চার্জ', 'Staff behaviour': 'কর্মচারীর আচরণ',
+    'Personal information correction': 'ব্যক্তিগত তথ্য সংশোধন', 'Loan information issue': 'ঋণ তথ্য সমস্যা',
+    'Additional info required': 'অতিরিক্ত তথ্য প্রয়োজন'
   }
 };
