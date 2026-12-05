@@ -141,6 +141,30 @@ Entry points: Field Manager dashboard → "My borrowers by occupation" quick act
 
 Added `StackedBarChart` (animated stacked horizontal bars with legend) alongside the existing `HBarChart`, `DonutChart` and `Sparkline` used by these screens.
 
+## Borrower demographics & household income analytics (demo)
+
+Extends the occupation analytics with two more borrower attributes — **gender** and **household primary income earner occupation** — kept strictly separate from the borrower's own occupation. Frontend-only, illustrative mock data, no backend.
+
+### New screens
+
+| Route | Audience | Purpose |
+|---|---|---|
+| `/my-demographics` | Field Manager | Gender donut, borrower-occupation donut + hbar, occupation-by-gender grouped bars, household-earner donut + hbar, dynamic insights, occupation/gender filters, borrower search + drill-down list — assigned borrowers only |
+| `/branch-demographics` | Branch Manager | Same analytics branch-wide, plus occupation-by-field-manager stacked bar chart and FM/occupation/gender filters |
+
+### Data — `lib/occupationData.ts`
+
+- `OccBorrower` now carries `gender` (`female`/`male`/`other`/`unspecified`) and `household` (primary income earner occupation key) alongside `occupation`
+- `GENDERS` — 4 categories with consistent colors across all charts; `HOUSEHOLD_OCCUPATIONS` — 10 categories (adds Salaried Employee, Homemaker/Unpaid, Not Specified) with their own colors
+- Household earner is drawn from independent weights (`HH_WEIGHTS`) — never copied from the borrower's occupation
+- Helpers: `genderStats`, `occupationStatsFor`, `householdStats`, `occupationByGender`, `demoInsights` — all computed from the records; percentages are `(count / filtered total) × 100`
+
+### Notes
+
+- Gender/occupation are descriptive demographics only — they are **not** used for creditworthiness, risk or repayment scoring anywhere in the app
+- Filters (FM, occupation, gender, search) recalculate every chart, card and list; empty categories render as `Not Specified`/empty states rather than assumptions
+- Entry points: "Demographics" quick actions on both dashboards plus a teaser card on the FM dashboard
+
 ## Engagement & analytics features (demo)
 
 A second wave of frontend-only features covering borrower self-service, field operations and branch management. All data is mock/derived — no backend, API or real payments.

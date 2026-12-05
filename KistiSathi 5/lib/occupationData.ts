@@ -32,9 +32,45 @@ const FM_OCC_WEIGHTS: Record<string, Record<string, number>> = {
 export type OccBorrower = {
   id: string;
   name: string;
-  occupation: string; // occupation key
+  occupation: string; // borrower occupation key
+  gender: 'female' | 'male' | 'other' | 'unspecified';
+  household: string; // household primary income earner occupation key
   phone: string;
   village: string;
+};
+
+// ---------- gender ----------
+export const GENDERS = [
+  { key: 'female', label: 'Female', label_bn: 'মহিলা', color: '#D6336C' },
+  { key: 'male', label: 'Male', label_bn: 'পুরুষ', color: '#2F6FED' },
+  { key: 'other', label: 'Other', label_bn: 'অন্যান্য', color: '#6C4BD8' },
+  { key: 'unspecified', label: 'Not specified', label_bn: 'উল্লেখ নেই', color: '#9AA5A0' }
+] as const;
+export type GenderKey = typeof GENDERS[number]['key'];
+export const genderByKey = (k: string) => GENDERS.find(g => g.key === k) ?? GENDERS[3];
+
+// ---------- household primary income earner occupations ----------
+// Separate attribute from the borrower's own occupation — includes
+// salaried/homemaker/unpaid categories and "not specified".
+export const HOUSEHOLD_OCCUPATIONS: { key: string; label: string; color: string }[] = [
+  { key: 'farmer', label: 'Farmer', color: '#08764F' },
+  { key: 'fisherman', label: 'Fisherman', color: '#2F6FED' },
+  { key: 'business', label: 'Small Business Owner', color: '#F39A32' },
+  { key: 'laborer', label: 'Day Laborer', color: '#925A17' },
+  { key: 'garment', label: 'Garment Worker', color: '#B64242' },
+  { key: 'service', label: 'Service Holder', color: '#6C4BD8' },
+  { key: 'salaried', label: 'Salaried Employee', color: '#0E8A8A' },
+  { key: 'homemaker', label: 'Homemaker / Unpaid', color: '#C2457E' },
+  { key: 'other', label: 'Other', color: '#718078' },
+  { key: 'unspecified', label: 'Not Specified', color: '#9AA5A0' }
+];
+export const hhByKey = (k: string) => HOUSEHOLD_OCCUPATIONS.find(o => o.key === k) ?? HOUSEHOLD_OCCUPATIONS[9];
+
+// Illustrative household-earner mix — deliberately different from the
+// borrower occupation weights so the two attributes stay independent.
+const HH_WEIGHTS: Record<string, number> = {
+  farmer: 0.30, fisherman: 0.05, business: 0.14, laborer: 0.16, garment: 0.08,
+  service: 0.07, salaried: 0.10, homemaker: 0.06, other: 0.03, unspecified: 0.01
 };
 
 const FIRST = ['Rahim', 'Karim', 'Jamal', 'Rashed', 'Nazrul', 'Faruk', 'Sagor', 'Tanvir', 'Arif', 'Sabbir', 'Mizan', 'Rakib', 'Firoz', 'Saiful', 'Golak', 'Mannan', 'Sohel', 'Imran', 'Kamal', 'Rafiq', 'Masud', 'Delwar', 'Sumon', 'Ashraful', 'Mahbub', 'Shakil', 'Ruma', 'Farhana', 'Tahmina', 'Rina', 'Shila', 'Monira', 'Salma', 'Lipi', 'Priya', 'Farzana', 'Jannat', 'Ishrat', 'Nusrat', 'Ayesha', 'Fatema', 'Khadija', 'Samira', 'Roksana', 'Shraboni', 'Milon', 'Polash', 'Biplob', 'Sajid', 'Towfiq'];
@@ -75,18 +111,30 @@ export function fmBorrowers(fmId: string): OccBorrower[] {
   for (const occ of OCCUPATIONS) {
     for (let i = 0; i < counts[occ.key]; i++) {
       let name = '';
+      let isFemale = false;
       do {
         const f = FIRST[Math.floor(rand() * FIRST.length)];
-        const isFemale = ['Akter', 'Begum', 'Khatun', 'Sultana', 'Akhter', 'Jahan', 'Ara', 'Khanam', 'Sarker', 'Saha', 'Dey', 'Parvin', 'Yeasmin', 'Rahman'].includes(f) || rand() < 0.45;
+        isFemale = ['Akter', 'Begum', 'Khatun', 'Sultana', 'Akhter', 'Jahan', 'Ara', 'Khanam', 'Sarker', 'Saha', 'Dey', 'Parvin', 'Yeasmin', 'Rahman'].includes(f) || rand() < 0.45;
         const l = isFemale ? LAST_F[Math.floor(rand() * LAST_F.length)] : LAST_M[Math.floor(rand() * LAST_M.length)];
         name = `${f} ${l}`;
       } while (used.has(name));
       used.add(name);
+      // Gender: mostly inferred from the name, with a small share of
+      // "other" / "not specified" so every category has data.
+      const g = rand();
+      const gender: OccBorrower['gender'] = g < 0.02 ? 'other' : g < 0.05 ? 'unspecified' : isFemale ? 'female' : 'male';
+      // Household primary earner occupation — independent draw, never
+      // copied from the borrower's own occupation.
+      const hr = rand();
+      let acc = 0; let household = 'unspecified';
+      for (const [k, w] of Object.entries(HH_WEIGHTS)) { acc += w; if (hr <= acc) { household = k; break; } }
       const phone = `01${String(Math.floor(rand() * 9) + 1)}${String(Math.floor(rand() * 1e8)).padStart(8, '0').slice(0, 8)}`;
       out.push({
         id: `occ-${fmId}-${n++}`,
         name,
         occupation: occ.key,
+        gender,
+        household,
         phone,
         village: VILLAGES[Math.floor(rand() * VILLAGES.length)]
       });
@@ -176,4 +224,63 @@ export function occupationInsights() {
     insights.push(`${mostGarment.fmName.split(' ')[0]}'s area has the highest garment-worker concentration (${Math.round((mostGarment.counts['garment'] / mostGarment.total) * 100)}% of their borrowers).`);
   }
   return insights.slice(0, 4);
+}
+
+// ---------- demographics analytics (gender + household earner) ----------
+export type DemoStat = { key: string; label: string; label_bn?: string; color: string; count: number; pct: number };
+
+export function genderStats(borrowers: OccBorrower[]): DemoStat[] {
+  const total = borrowers.length || 1;
+  return GENDERS.map(g => {
+    const count = borrowers.filter(b => b.gender === g.key).length;
+    return { key: g.key, label: g.label, label_bn: g.label_bn, color: g.color, count, pct: Math.round((count / total) * 100) };
+  }).filter(s => s.count > 0 || s.key === 'female' || s.key === 'male');
+}
+
+export function occupationStatsFor(borrowers: OccBorrower[]): DemoStat[] {
+  const total = borrowers.length || 1;
+  return OCCUPATIONS.map(o => {
+    const count = borrowers.filter(b => b.occupation === o.key).length;
+    return { key: o.key, label: o.label, label_bn: o.label_bn, color: o.color, count, pct: Math.round((count / total) * 100) };
+  }).filter(s => s.count > 0).sort((a, b) => b.count - a.count);
+}
+
+export function householdStats(borrowers: OccBorrower[]): DemoStat[] {
+  const total = borrowers.length || 1;
+  return HOUSEHOLD_OCCUPATIONS.map(h => {
+    const count = borrowers.filter(b => b.household === h.key).length;
+    return { key: h.key, label: h.label, color: h.color, count, pct: Math.round((count / total) * 100) };
+  }).filter(s => s.count > 0).sort((a, b) => b.count - a.count);
+}
+
+export type GenderOccCell = { occupation: string; occLabel: string; occColor: string; counts: Record<string, number> };
+
+// Occupation × gender matrix for the grouped bar chart.
+export function occupationByGender(borrowers: OccBorrower[]): GenderOccCell[] {
+  const occKeys = occupationStatsFor(borrowers).map(s => s.key);
+  return occKeys.map(ok => {
+    const occ = OCCUPATIONS.find(o => o.key === ok)!;
+    const rows = borrowers.filter(b => b.occupation === ok);
+    const counts: Record<string, number> = {};
+    for (const g of GENDERS) counts[g.key] = rows.filter(b => b.gender === g.key).length;
+    return { occupation: ok, occLabel: occ.label, occColor: occ.color, counts };
+  });
+}
+
+export function demoInsights(borrowers: OccBorrower[]): string[] {
+  const total = borrowers.length;
+  if (!total) return ['No borrower records available for this selection.'];
+  const out: string[] = [];
+  const g = genderStats(borrowers).filter(s => s.key !== 'unspecified');
+  const topG = [...g].sort((a, b) => b.count - a.count)[0];
+  if (topG) out.push(`${topG.label} borrowers form the largest gender group (${topG.count} of ${total}, ${topG.pct}%).`);
+  const occ = occupationStatsFor(borrowers)[0];
+  if (occ) out.push(`${occ.label} is the most common borrower occupation (${occ.count} borrowers, ${occ.pct}% of the selected group).`);
+  const hh = householdStats(borrowers)[0];
+  if (hh) out.push(`${hh.label} is the most common household primary income source (${hh.count} households, ${hh.pct}%).`);
+  const unspec = borrowers.filter(b => b.gender === 'unspecified').length;
+  if (unspec / total > 0.05) out.push(`${Math.round((unspec / total) * 100)}% of records have unspecified gender — consider completing borrower profiles.`);
+  const hhUnspec = borrowers.filter(b => b.household === 'unspecified').length;
+  if (hhUnspec / total > 0.05) out.push(`${Math.round((hhUnspec / total) * 100)}% of households have no recorded primary earner occupation.`);
+  return out.slice(0, 4);
 }
