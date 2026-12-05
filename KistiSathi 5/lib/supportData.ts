@@ -74,36 +74,214 @@ export const ALERT_CATEGORY_META: Record<AlertCategory, { label: string; color: 
   verification: { label: 'Pending verification', color: '#6C4BD8' }
 };
 
-// ---------- Feature 5: Climate & livelihood monitoring ----------
+// ---------- Feature 5: Climate & livelihood monitoring (enhanced) ----------
+// Statuses are kept DISTINCT — never merged into one indicator:
+// event reported vs verified · potential exposure · borrower-reported impact
+// vs field-verified impact · hardship case created.
+export type ClimateType = 'flood' | 'rain' | 'waterlogging' | 'drought' | 'erosion' | 'cyclone' | 'other';
+export type Severity = 'watch' | 'warning' | 'severe';
+export type EventStatus = 'reported' | 'verified';
+export type VerifyResult = 'not_verified' | 'confirmed' | 'not_confirmed' | 'info_required';
+
 export type ClimateEvent = {
-  id: string; type: 'flood' | 'rain' | 'drought' | 'waterlogging' | 'agri' | 'fishing';
-  area: string; severity: 'watch' | 'warning' | 'severe';
-  date: string; description: string; affectedFms: string[];
-  verified: boolean; note: string;
+  id: string; code: string; type: ClimateType; district: string; upazila: string;
+  area: string; date: string; duration?: string; severity: Severity;
+  fmIds: string[]; description: string; source: string;
+  status: EventStatus; lastUpdated: string;
 };
 
+export type DisruptionCat = 'crop_damage' | 'fishing_disrupted' | 'business_interrupted' | 'work_unavailable' | 'income_reduced' | 'property_damage' | 'other' | 'no_impact';
+export const DISRUPTION_CATS: { key: DisruptionCat; label: string }[] = [
+  { key: 'crop_damage', label: 'Crop damage reported' },
+  { key: 'fishing_disrupted', label: 'Fishing activity disrupted' },
+  { key: 'business_interrupted', label: 'Business activity interrupted' },
+  { key: 'work_unavailable', label: 'Daily work unavailable' },
+  { key: 'income_reduced', label: 'Household income reduced' },
+  { key: 'property_damage', label: 'Property/asset damage reported' },
+  { key: 'other', label: 'Other' },
+  { key: 'no_impact', label: 'No impact reported' }
+];
+export const disruptionLabel = (k: string) => DISRUPTION_CATS.find(d => d.key === k)?.label ?? k;
+
+export type BorrowerImpact = {
+  id: string; eventId: string; borrowerId: string; borrowerName: string;
+  fmId: string; fmName: string; occupation: string; householdOccupation: string;
+  reportedSituation: string; disruption: DisruptionCat;
+  reportedAt: string; reportedBy: string;
+  verification: VerifyResult; verifiedAt?: string; verifiedBy?: string; verifyNotes?: string;
+  caseCreated: boolean; caseId?: string;
+};
+
+export type ClimateActivity = {
+  id: string; eventId: string; at: string; actor: string; actorRole: string;
+  action: string; from?: string; to?: string; note?: string; aiAssisted?: boolean;
+};
+
+const FM_NAMES: Record<string, string> = Object.fromEntries(FIELD_MANAGERS.map(f => [f.id, f.name]));
+
+// 6 illustrative events across Bangladesh districts — demo data only.
 export const CLIMATE_EVENTS: ClimateEvent[] = [
-  { id: 'cl-1', type: 'flood', area: 'Kishoreganj river belt', severity: 'severe', date: daysAgo(4), description: 'Illustrative flood event — northern districts reporting inundation.', affectedFms: ['fm-01', 'fm-02'], verified: true, note: 'Verified by regional field reports (demo).' },
-  { id: 'cl-2', type: 'waterlogging', area: 'Dhaka outskirts', severity: 'warning', date: daysAgo(9), description: 'Localized waterlogging after heavy rain — some roads impassable.', affectedFms: ['fm-03'], verified: false, note: 'Awaiting field verification.' },
-  { id: 'cl-3', type: 'drought', area: 'Rajshahi region', severity: 'watch', date: daysAgo(16), description: 'Below-average rainfall affecting dry-season cropping.', affectedFms: ['fm-04'], verified: false, note: 'Seasonal watch — no confirmed losses.' },
-  { id: 'cl-4', type: 'fishing', area: 'Coastal belt (illustrative)', severity: 'warning', date: daysAgo(21), description: 'Reported disruption to fishing activity — unverified.', affectedFms: ['fm-05'], verified: false, note: 'Requires borrower-level confirmation.' },
-  { id: 'cl-5', type: 'agri', area: 'Gazipur outskirts', severity: 'watch', date: daysAgo(27), description: 'Pest pressure reported on vegetable plots.', affectedFms: ['fm-01'], verified: false, note: 'Monitor only.' }
+  { id: 'ev-1', code: 'CLM-2401', type: 'flood', district: 'Kishoreganj', upazila: 'Kotaripara', area: 'Kotaripara river belt', date: daysAgo(4), duration: '5 days ongoing', severity: 'severe', fmIds: ['fm-01', 'fm-02'], description: 'Illustrative flood event — extensive inundation reported along the Old Brahmaputra tributaries. Standing water reported in low-lying villages.', source: 'Field report + union parishad notice (demo)', status: 'verified', lastUpdated: daysAgo(1) },
+  { id: 'ev-2', code: 'CLM-2402', type: 'waterlogging', district: 'Dhaka', upazila: 'Savar', area: 'Savar lowlands', date: daysAgo(9), duration: '3 days', severity: 'warning', fmIds: ['fm-03'], description: 'Localized waterlogging after heavy monsoon rain; several village roads impassable for rickshaws.', source: 'FM radio check-in (demo)', status: 'reported', lastUpdated: daysAgo(2) },
+  { id: 'ev-3', code: 'CLM-2403', type: 'drought', district: 'Rajshahi', upazila: 'Godagari', area: 'Godagari dry belt', date: daysAgo(16), duration: '3 weeks', severity: 'watch', fmIds: ['fm-04'], description: 'Below-average rainfall affecting dry-season cropping; farmers reporting delayed irrigation.', source: 'Seasonal bulletin (demo)', status: 'reported', lastUpdated: daysAgo(6) },
+  { id: 'ev-4', code: 'CLM-2404', type: 'other', district: 'Barisal', upazila: 'Banaripara', area: 'Coastal river channels', date: daysAgo(21), duration: '1 week', severity: 'warning', fmIds: ['fm-05'], description: 'Reported disruption to fishing activity — catch volumes reportedly down; unverified. (Fishing disruption logged under Other climate-related disruption.)', source: 'Borrower report via FM (demo)', status: 'reported', lastUpdated: daysAgo(5) } as ClimateEvent,
+  { id: 'ev-5', code: 'CLM-2405', type: 'cyclone', district: 'Khulna', upazila: 'Dacope', area: 'Dacope coast', date: daysAgo(34), duration: '48 hours', severity: 'severe', fmIds: ['fm-02'], description: 'Illustrative cyclone landfall with storm surge; housing and embankments reported damaged.', source: 'Met office bulletin + field assessment (demo)', status: 'verified', lastUpdated: daysAgo(10) },
+  { id: 'ev-6', code: 'CLM-2406', type: 'erosion', district: 'Jamalpur', upazila: 'Sarishabari', area: 'Brahmaputra bank villages', date: daysAgo(12), duration: 'Ongoing', severity: 'warning', fmIds: ['fm-01'], description: 'River erosion reported to have consumed farmland and two homestead plots.', source: 'Union disaster report (demo)', status: 'reported', lastUpdated: daysAgo(3) }
 ];
 
-export const CLIMATE_TYPE_META: Record<ClimateEvent['type'], { label: string; icon: string; color: string }> = {
+export const CLIMATE_TYPE_META: Record<ClimateType, { label: string; icon: string; color: string }> = {
   flood: { label: 'Flood', icon: 'water-outline', color: '#2F6FED' },
   rain: { label: 'Heavy rainfall', icon: 'rainy-outline', color: '#0E8A8A' },
-  drought: { label: 'Drought', icon: 'sunny-outline', color: '#F39A32' },
   waterlogging: { label: 'Waterlogging', icon: 'layers-outline', color: '#6C4BD8' },
-  agri: { label: 'Agricultural disruption', icon: 'leaf-outline', color: '#08764F' },
-  fishing: { label: 'Fishing disruption', icon: 'fish-outline', color: '#0E8A8A' }
+  drought: { label: 'Drought', icon: 'sunny-outline', color: '#F39A32' },
+  erosion: { label: 'River erosion', icon: 'git-branch-outline', color: '#925A17' },
+  cyclone: { label: 'Cyclone', icon: 'cyclone-outline', color: '#B64242' },
+  other: { label: 'Other disruption', icon: 'alert-circle-outline', color: '#718078' }
+};
+export const SEVERITY_META: Record<Severity, { label: string; color: string }> = {
+  watch: { label: 'Watch', color: '#F39A32' },
+  warning: { label: 'Warning', color: '#B64242' },
+  severe: { label: 'Severe', color: '#8B1E1E' }
+};
+export const VERIFY_META: Record<VerifyResult, { label: string; color: string }> = {
+  not_verified: { label: 'Not yet verified', color: '#9AA5A0' },
+  confirmed: { label: 'Impact confirmed', color: '#08764F' },
+  not_confirmed: { label: 'Not confirmed', color: '#718078' },
+  info_required: { label: 'Info required', color: '#F39A32' }
 };
 
-// Borrowers whose occupation plausibly intersects a disruption type —
-// exposure ≠ loss; verification required before any conclusion.
-export function climateExposure(fmId?: string) {
-  const borrowers = fmId ? allBranchBorrowers().filter(b => b.fmId === fmId) : allBranchBorrowers();
-  return borrowers.filter(b => ['farmer', 'fisherman', 'laborer'].includes(b.occupation));
+// Occupations plausibly relevant per event type — exposure needs BOTH
+// geographic (event→FM→borrower area) AND livelihood relevance.
+const EVENT_OCC_RELEVANCE: Record<ClimateType, Set<string>> = {
+  flood: new Set(['farmer', 'fisherman', 'laborer', 'business']),
+  rain: new Set(['farmer', 'laborer', 'business']),
+  waterlogging: new Set(['laborer', 'business', 'garment']),
+  drought: new Set(['farmer', 'fisherman']),
+  erosion: new Set(['farmer', 'fisherman', 'laborer']),
+  cyclone: new Set(['farmer', 'fisherman', 'laborer', 'business', 'garment']),
+  other: new Set(['farmer', 'laborer', 'business'])
+};
+
+// Borrowers potentially exposed to an event: borrower must belong to an FM
+// assigned to the event AND have a livelihood relevant to the event type.
+// Location granularity is "FM service area" — finer location not available,
+// so unverified-location borrowers are labelled accordingly.
+export function exposedBorrowers(event: ClimateEvent): BranchBorrower[] {
+  return allBranchBorrowers().filter(b =>
+    event.fmIds.includes(b.fmId) && EVENT_OCC_RELEVANCE[event.type].has(b.occupation)
+  );
+}
+export function uniqueExposedBorrowers(events: ClimateEvent[]): number {
+  const ids = new Set<string>();
+  events.forEach(e => exposedBorrowers(e).forEach(b => ids.add(b.id)));
+  return ids.size;
+}
+
+// Borrower impact records — deterministic per event.
+export function borrowerImpacts(eventId?: string | string[]): BorrowerImpact[] {
+  const ids = Array.isArray(eventId) ? eventId : eventId ? [eventId] : null;
+  const events = ids ? CLIMATE_EVENTS.filter(e => ids.includes(e.id)) : CLIMATE_EVENTS;
+  const rand = rng(9917);
+  const out: BorrowerImpact[] = [];
+  events.forEach(ev => {
+    const pool = exposedBorrowers(ev).slice(0, 14);
+    pool.forEach((b, i) => {
+      const reported = rand() < 0.55;
+      const v = rand();
+      const verification: VerifyResult = !reported ? 'not_verified'
+        : v < 0.3 ? 'confirmed' : v < 0.45 ? 'not_confirmed' : v < 0.6 ? 'info_required' : 'not_verified';
+      const cat = DISRUPTION_CATS[Math.floor(rand() * (reported ? 7 : 8))].key as DisruptionCat;
+      const caseCreated = verification === 'confirmed' && rand() < 0.6;
+      out.push({
+        id: `bi-${ev.id}-${i}`, eventId: ev.id,
+        borrowerId: b.id, borrowerName: b.name, fmId: b.fmId, fmName: b.fmName,
+        occupation: b.occupation, householdOccupation: b.household,
+        reportedSituation: reported
+          ? `${disruptionLabel(cat)} — reported by borrower during field contact.`
+          : 'No impact reported yet — pending field check.',
+        disruption: cat, reportedAt: reported ? daysAgo(1 + Math.floor(rand() * 15)) : '',
+        reportedBy: reported ? 'Borrower (via FM)' : '',
+        verification, verifiedAt: verification !== 'not_verified' ? daysAgo(Math.floor(rand() * 6)) : undefined,
+        verifiedBy: verification !== 'not_verified' ? b.fmName : undefined,
+        verifyNotes: verification === 'confirmed' ? 'Field visit confirmed reported disruption.' : verification === 'not_confirmed' ? 'Visit found no significant disruption.' : undefined,
+        caseCreated, caseId: caseCreated ? `case-${b.fmId}-${i % 5}` : undefined
+      });
+    });
+  });
+  return out;
+}
+
+// Activity timeline per event — append-only history.
+export function eventActivity(eventId: string): ClimateActivity[] {
+  const ev = CLIMATE_EVENTS.find(e => e.id === eventId);
+  if (!ev) return [];
+  const acts: ClimateActivity[] = [
+    { id: 'a1', eventId, at: ev.date, actor: 'System', actorRole: 'system', action: 'Climate event reported', to: 'reported', note: ev.source }
+  ];
+  ev.fmIds.forEach((fm, i) => acts.push({
+    id: `a-fm-${i}`, eventId, at: daysAgo(Math.max(0, Math.round((Date.now() - new Date(ev.date).getTime()) / 86400000) - 1)),
+    actor: FM_NAMES[fm], actorRole: 'field_manager', action: 'Event assigned to Field Manager', to: 'assigned', note: `${FM_NAMES[fm]} — ${ev.area}`
+  }));
+  const impacts = borrowerImpacts(eventId);
+  const confirmed = impacts.filter(b => b.verification === 'confirmed').length;
+  if (ev.status === 'verified') acts.push({ id: 'a-v', eventId, at: ev.lastUpdated, actor: ev.fmIds.map(f => FM_NAMES[f]).join(' & '), actorRole: 'field_manager', action: 'Event verified in field', from: 'reported', to: 'verified', note: 'Physical verification completed — event status confirmed. Borrower impacts remain separate.' });
+  const reportedCount = impacts.filter(b => b.reportedSituation && !b.reportedSituation.startsWith('No impact')).length;
+  if (reportedCount) acts.push({ id: 'a-i', eventId, at: daysAgo(2), actor: 'Field teams', actorRole: 'field_manager', action: 'Borrower impact reports submitted', note: `${reportedCount} borrower-reported impacts logged` });
+  const caseCount = impacts.filter(b => b.caseCreated).length;
+  if (caseCount) acts.push({ id: 'a-c', eventId, at: daysAgo(1), actor: 'Field Managers', actorRole: 'field_manager', action: 'Related hardship cases created', note: `${caseCount} cases linked to this event — pending Branch Manager review`, aiAssisted: false });
+  return acts.sort((a, b) => a.at.localeCompare(b.at));
+}
+
+// Occupation exposure breakdown for charts.
+export function exposureByOccupation(eventIds?: string[]) {
+  const events = eventIds?.length ? CLIMATE_EVENTS.filter(e => eventIds.includes(e.id)) : CLIMATE_EVENTS;
+  const borrowers = new Map<string, number>();
+  const seen = new Set<string>();
+  events.forEach(ev => exposedBorrowers(ev).forEach(b => {
+    const key = `${ev.id}:${b.id}`;
+    if (seen.has(key)) return; seen.add(key);
+    borrowers.set(b.occupation, (borrowers.get(b.occupation) ?? 0) + 1);
+  }));
+  const total = [...borrowers.values()].reduce((s, v) => s + v, 0) || 1;
+  return [...borrowers.entries()]
+    .map(([k, v]) => ({ key: k, label: occByKey(k).label, color: occByKey(k).color, count: v, pct: Math.round((v / total) * 100) }))
+    .sort((a, b) => b.count - a.count);
+}
+
+export function eventsByType(events: ClimateEvent[]) {
+  const m = new Map<ClimateType, number>();
+  events.forEach(e => m.set(e.type, (m.get(e.type) ?? 0) + 1));
+  return [...m.entries()].map(([k, v]) => ({ key: k, label: CLIMATE_TYPE_META[k].label, color: CLIMATE_TYPE_META[k].color, value: v }));
+}
+export function eventsBySeverity(events: ClimateEvent[]) {
+  return (['watch', 'warning', 'severe'] as Severity[]).map(s => ({
+    key: s, label: SEVERITY_META[s].label, color: SEVERITY_META[s].color,
+    value: events.filter(e => e.severity === s).length
+  })).filter(s => s.value > 0);
+}
+export function fmVerificationActivity(fmId?: string) {
+  const impacts = borrowerImpacts();
+  return FIELD_MANAGERS.filter(f => !fmId || f.id === fmId).map(f => {
+    const mine = impacts.filter(b => b.fmId === f.id);
+    return {
+      fmId: f.id, fmName: f.name.split(' ')[0],
+      assigned: mine.length,
+      completed: mine.filter(b => b.verification !== 'not_verified').length,
+      pending: mine.filter(b => b.verification === 'not_verified').length
+    };
+  });
+}
+export function climateSummary(events: ClimateEvent[]) {
+  const impacts = borrowerImpacts(events.map(e => e.id));
+  return {
+    events: events.length,
+    exposed: uniqueExposedBorrowers(events),
+    verified: events.filter(e => e.status === 'verified').length,
+    pendingVerify: events.filter(e => e.status === 'reported').length,
+    reportedImpacts: impacts.filter(b => b.reportedAt).length,
+    confirmedImpacts: impacts.filter(b => b.verification === 'confirmed').length,
+    cases: impacts.filter(b => b.caseCreated).length
+  };
 }
 
 // ---------- Feature 4: MFI Policy assistant ----------

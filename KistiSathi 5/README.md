@@ -195,6 +195,27 @@ Frontend-only support operations layer — all data is illustrative mock content
 - Reconciliation is simulated — a "matched" demo status is not proof of a real transaction
 - Gender/occupation remain descriptive only, never scoring inputs
 
+## Climate & livelihood monitoring (enhanced)
+
+`/climate` is now a full climate-to-support workflow module backed by `lib/supportData.ts` — illustrative demo data only, no weather APIs or real-time feeds.
+
+### Status model (kept strictly separate)
+
+`event reported → event verified → borrower impact reported → impact field-verified → hardship case created`. These are never merged into one indicator; severity describes the event, not borrower finances.
+
+### Features
+
+- **Dashboard**: 6 explained summary cards (events, unique exposed borrowers, verified events, pending verification, borrower-reported vs field-verified impacts) + type/severity/FM filters that recalculate everything
+- **Event cards → `/climate/[id]`**: overview, district/upazila location, description, source, severity & verification badges, assigned FMs, exposed borrowers by occupation, impact reports, FM verification form (4 manual results), hardship-case creation link, append-only activity timeline
+- **Exposure analytics**: occupation hbar + donut, tap-to-drill borrower lists; exposure requires BOTH FM-area geography AND livelihood relevance
+- **Verification workflow**: FM sees only own events/borrowers, records reported situation + disruption category + verification result manually; 8 disruption categories are documentation labels, not conclusions
+- **BM charts**: events by type (bar), by severity (donut), verification status counts, per-FM verification activity
+- **Geographic overview**: district/upazila grouping cards (no fake map precision)
+
+### Limitations
+
+All locations, events and borrower impacts are fictional. "Verified" means demo field verification recorded in mock state. No real climate data, no automatic loss inference, no loan-term changes — hardship cases still require human BM review.
+
 ## Engagement & analytics features (demo)
 
 A second wave of frontend-only features covering borrower self-service, field operations and branch management. All data is mock/derived — no backend, API or real payments.
